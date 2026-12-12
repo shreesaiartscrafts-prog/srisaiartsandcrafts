@@ -64,7 +64,9 @@ function setupFilters(){
     filters.set('priceINR',limit);
   }
 }
+const aliases={shiva:'siva mahadev shiv',krishna:'krishnan kanha',lakshmi:'laxmi lakshmy',saraswati:'saraswathi sarasvati',venkateswara:'balaji venkateshwara tirupati',hanuman:'anjaneya hanumanji'};
 function render() {
+  document.querySelector('.journey')?.remove();
   container.classList.remove('empty');
   container.replaceChildren();
   const query=document.querySelector('#query')?.value.trim().toLowerCase()||'';
@@ -78,7 +80,8 @@ function render() {
         if(p.priceINR==null || p.priceINR>control.valueAsNumber)return false;
       }else if(p[key]!==control.value)return false;
     }
-    return [p.name,p.wood,p.collection,p.sku,p.availability,p.dimensions,...(p.tags||[])].join(' ').toLowerCase().includes(query);
+    const searchable=[p.name,aliases[p.name.toLowerCase()],p.wood,p.collection,p.sku,p.availability,p.dimensions,...(p.tags||[])].join(' ').toLowerCase();
+    return query.split(/\s+/).every(term=>searchable.includes(term));
   });
   const sort=document.querySelector('#sort')?.value;
   if(sort==='name')items.sort((a,b)=>a.name.localeCompare(b.name));
@@ -94,10 +97,28 @@ function render() {
   }
   if(!items.length) {
     container.classList.add('empty');
-    node(container,'p',view==='wishlist'?'Your saved pieces will appear here.':view==='enquiry-cart'?'Choose a piece to start an enquiry.':query?'No matching pieces.':'Our first collection is being prepared.');
-    if(view==='shop')button(container,'Clear search',resetSearch);
+    node(container,'p',view==='wishlist'?'Your saved pieces will appear here.':view==='enquiry-cart'?'Choose a piece to start an enquiry.':'No designs match these filters.');
+    if(view==='shop'){
+      button(container,'Clear search',resetSearch);
+      link(container,'Describe a custom piece','/#contact').className='alternative';
+    }
     else link(container,'Browse designs','/shop').className='button';
     return;
+  }
+  if(view==='wishlist'||view==='enquiry-cart'){
+    const bar=document.createElement('div');
+    bar.className='journey';
+    container.before(bar);
+    link(bar,'Continue browsing','/shop');
+    if(view==='wishlist'){
+      if(items.some(p=>!cart[p.id]))button(bar,'Add all to enquiry cart',()=>{
+        for(const item of items)cart[item.id]??=1;
+        save();
+        document.querySelector('.journey a:last-child')?.focus();
+        notifyUser('Saved designs added to your enquiry');
+      });
+      else link(bar,'View enquiry cart','/enquiry-cart').className='button';
+    }else link(bar,'Review request','#review').className='button';
   }
   let refreshSummary;
   const summary=[];
@@ -107,7 +128,7 @@ function render() {
     if(!container.dataset.product){
       if(p.photo){const img=node(link(row,'',url),'img');img.src=p.photo;img.alt=p.alt;img.loading='lazy';}
       link(node(row,'h2'),p.name,url);
-      node(row,'p',p.concept?'AI concept':[p.collection,p.availability,p.priceINR==null?'Request price':money(p.priceINR)].filter(Boolean).join(' · '));
+      node(row,'p',p.concept?'Sample design':[p.collection,p.availability,p.priceINR==null?'Request price':money(p.priceINR)].filter(Boolean).join(' · '));
     }
     if(view==='enquiry-cart'){
       const qty=cart[p.id];
@@ -191,7 +212,7 @@ function render() {
       }
     });
     const panel=node(container,'section');
-    panel.className='summary';
+    panel.className='summary';panel.id='review';panel.tabIndex=-1;
     node(panel,'h2','Your request');
     const priced=items.filter(p=>p.priceINR!=null);
     const subtotal=priced.length?node(panel,'p'):null;
@@ -208,7 +229,7 @@ function render() {
     refreshSummary();
     node(panel,'p','Copy this draft to share it. Preparing an enquiry does not place an order.');
     const status=node(panel,'p');status.setAttribute('role','status');
-    button(panel,'Copy enquiry',async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='Enquiry copied.';}catch{field.select();status.textContent='Select Copy on your device.';}});
+    button(panel,'Copy enquiry',async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='Copied. Paste the enquiry into your conversation with Sri Sai Arts & Crafts.';}catch{field.select();status.textContent='Select Copy on your device.';}});
     if(navigator.share)button(panel,'Share enquiry',async()=>{
       try{await navigator.share({text:field.value});}
       catch(error){if(error.name!=='AbortError')status.textContent='Use Copy enquiry instead.';}
@@ -243,7 +264,15 @@ function preview(item,url){
   const img=node(modal,'img');
   img.src=item.photo;
   img.alt=item.alt;
-  link(modal,item.name+(item.concept?' – View concept':' – View details'),url);
+  link(modal,item.name+(item.concept?' – View sample':' – View details'),url);
+  if(cart[item.id])link(modal,'Review enquiry','/enquiry-cart').className='button';
+  else button(modal,'Add to enquiry cart',()=>{
+    cart[item.id]=1;
+    modal.close();
+    save();
+    notifyUser('Added to enquiry cart');
+    document.getElementById('save-'+item.id)?.parentNode.querySelector('.enquire')?.focus({preventScroll:true});
+  });
   modal.onclose=()=>modal.remove();
   modal.showModal();
 }
@@ -281,23 +310,76 @@ document.addEventListener('keydown',event=>{
 });
 const dialog=document.querySelector('.study + dialog');
 if(dialog){
-  document.querySelector('.zoom').onclick=()=>dialog.showModal();
+  const canvas=dialog.querySelector('.canvas'), image=canvas.querySelector('img');
+  const magnify=dialog.querySelector('#magnify'), fit=dialog.querySelector('#fit');
+  const touches=new Map();
+  let scale=1,x=0,y=0,tap=null;
+  function draw(){
+    const limit=(size,box)=>Math.max(0,(size*scale-box)/2);
+    const dx=limit(image.offsetWidth,canvas.clientWidth),dy=limit(image.offsetHeight,canvas.clientHeight);
+    x=Math.min(dx,Math.max(-dx,x));
+    y=Math.min(dy,Math.max(-dy,y));
+    image.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')';
+    image.classList.toggle('large',scale>1);
+    magnify.textContent=scale>1?'Zoom out':'Zoom in';
+    fit.disabled=scale===1;
+    const hint=scale>1?'Drag to explore':'Tap or pinch to zoom';
+    if(dialog.querySelector('.hint').textContent!==hint)dialog.querySelector('.hint').textContent=hint;
+  }
+  function zoom(value,cx=0,cy=0){
+    const next=Math.min(4,Math.max(1,value));
+    x=cx+(x-cx)*next/scale;
+    y=cy+(y-cy)*next/scale;
+    scale=next;
+    draw();
+  }
+  function point(e){
+    const r=canvas.getBoundingClientRect();
+    return {x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2};
+  }
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  canvas.onpointerdown=e=>{
+    if(e.button!==0)return;
+    canvas.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId,point(e));
+    tap=touches.size===1?point(e):null;
+  };
+  canvas.onpointermove=e=>{
+    const old=touches.get(e.pointerId);
+    if(!old)return;
+    const now=point(e);
+    if(tap && distance(now,tap)>8)tap=null;
+    touches.set(e.pointerId,now);
+    if(touches.size===2){
+      const other=[...touches.values()].find(p=>p!==now);
+      zoom(scale*distance(now,other)/Math.max(1,distance(old,other)),(now.x+other.x)/2,(now.y+other.y)/2);
+    }else if(scale>1 && !tap){
+      x+=now.x-old.x;y+=now.y-old.y;draw();
+    }
+  };
+  canvas.onpointerup=e=>{
+    if(!touches.delete(e.pointerId))return;
+    if(tap && distance(point(e),tap)<8)zoom(scale>1?1:2.5,tap.x,tap.y);
+    tap=null;
+  };
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(touches.delete(e.pointerId))tap=null;};
+  dialog.onkeydown=e=>{
+    const directions={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]};
+    if(e.key==='+'||e.key==='=')zoom(scale+.5);
+    else if(e.key==='-')zoom(scale-.5);
+    else if(scale>1 && directions[e.key]){
+      x+=directions[e.key][0];y+=directions[e.key][1];draw();
+    }else return;
+    e.preventDefault();
+  };
+  document.querySelector('.zoom').onclick=()=>{dialog.showModal();zoom(1);};
   dialog.querySelector('button').onclick=()=>dialog.close();
-  const image=dialog.querySelector('img');
-  const magnify=document.querySelector('#magnify');
-  image.onclick=magnify.onclick=()=>{
-    magnify.textContent=image.classList.toggle('large')?'Zoom out':'Zoom in';
-  };
-  dialog.onclose=()=>{image.classList.remove('large');magnify.textContent='Zoom in';};
-  let startX,startY;
-  image.ontouchstart=event=>{startY=event.touches[0].clientY;startX=event.touches.length===1?event.touches[0].clientX:null;};
-  image.ontouchend=event=>{
-    if(startX==null || image.classList.contains('large'))return;
-    const distance=event.changedTouches[0].clientX-startX;
-    if(Math.abs(distance)>90 && Math.abs(event.changedTouches[0].clientY-startY)<60)document.querySelectorAll('.study p a')[distance<0?1:0]?.click();
-  };
+  dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
+  magnify.onclick=()=>zoom(scale>1?1:2.5);
+  fit.onclick=()=>zoom(1);
+  dialog.onclose=()=>{touches.clear();tap=null;zoom(1);};
+  new ResizeObserver(draw).observe(canvas);
 }
-
 let noticeTimer;
 function notifyUser(message,undo){
   const notice=document.querySelector('#notice');
@@ -339,7 +421,7 @@ if(slides){
     caption.replaceChildren();
     if(art.url)link(caption,art.name,art.url);
     else caption.textContent=art.name;
-    caption.append(' · AI concept');
+    caption.append(' · Sample design');
   }
   slides.hidden=false;
   slides.firstElementChild.onclick=()=>move(-1);

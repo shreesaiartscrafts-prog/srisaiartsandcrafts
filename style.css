@@ -73,7 +73,7 @@ footer{flex-wrap:wrap;padding:38px var(--gutter);background:#301d16;color:var(--
 dialog{padding:0;border:none;max-width:92vw;max-height:90vh;background:var(--ink)}
 dialog button{position:sticky;top:0}
 dialog img{max-height:82vh;cursor:zoom-in}
-dialog img.large{max-height:none;max-width:none;width:145vw;cursor:zoom-out}
+
 @media(max-width:1050px){
 #toggle{display:block;padding:11px 15px}
 .top nav{display:none;position:absolute;inset:100% 0 auto;background:#fffdf7;padding:16px var(--gutter);box-shadow:0 12px 20px #2315051a}
@@ -352,3 +352,30 @@ button:enabled:active,.button:active,.enquire:active{transform:translateY(1px)}
 @media(max-width:1050px){
 .top:has(#links.open)+.menu-shade{display:block;position:fixed;inset:0;background:#21130d66;z-index:4}
 }
+/* Collection planning and saved designs */
+.ideas{padding:clamp(18px,3vw,32px);background:#f1e7d5;border-radius:12px;margin-bottom:20px}
+.ideas h2{font-size:clamp(28px,4vw,40px);margin:0}
+.ideas p{margin:12px 0 18px;font-size:16px}
+.ideas div,.journey{display:flex;flex-wrap:wrap;gap:12px}
+.ideas a{flex:1 1 175px;text-decoration:none;background:var(--paper);border:1px solid #b99d75;padding:14px;border-radius:8px;font-weight:600}
+.ideas a:hover{background:#fff}
+.journey{justify-content:space-between;align-items:center;margin:24px auto;max-width:850px}
+.journey a,.alternative{display:inline-flex;align-items:center;min-height:44px}
+.start-over,.alternative{padding:12px;color:var(--ink);text-decoration:underline;background:none}
+.start-over:hover{background:#efe5d1}
+.start-over[hidden]{display:none}
+.autosave{font-size:13px;margin:8px 0}
+.preview button:last-child,.preview a.button{display:block;width:100%;position:static;color:white}
+.study + dialog{width:min(96vw,1080px);height:92dvh;max-height:96dvh;max-width:96vw;overflow:hidden;color:white}
+.study + dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.viewer{position:static;align-items:center;padding:4px}
+.viewer button{padding:10px 13px;position:static}
+.viewer button:disabled{opacity:.65;cursor:default}
+.canvas{display:grid;place-items:center;overflow:hidden;touch-action:none;user-select:none;background:#211711;min-width:0;min-height:0;grid-template:100% / 100%}
+.canvas img,.canvas img.large{width:auto;height:auto;max-height:100%;max-width:100%;pointer-events:none}
+.canvas{cursor:zoom-in}
+.canvas:has(.large){cursor:grab}
+.canvas:active{cursor:grabbing}
+.hint{text-align:center;padding:8px;font-size:14px;color:#f4dfba}
+html:has(dialog[open]){overflow:hidden}
+.study + dialog :focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
