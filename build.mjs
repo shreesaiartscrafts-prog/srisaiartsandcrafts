@@ -41,34 +41,67 @@ let html = await readFile('template.html','utf8');
 html = html.replace('<!-- PRODUCTS -->',cards.length ? '<h2 class="pieces-title">Explore the pieces</h2><div class="cards pieces">'+cards.join('')+'</div>' : '')
   .replace('<!-- CONTACT -->',links.length ? '<div class="contact-links">'+links.join('')+'</div>' : '<p>Our business enquiry channels are being prepared.</p>')
   .replace('<!-- STATUS -->',cards.length ? 'EXPLORE THE CATALOGUE' : 'FIRST COLLECTION COMING SOON');
-const base = process.env.SITE_URL || (process.env.CF_PAGES_BRANCH === 'main' ? process.env.CF_PAGES_URL : '');
-if (base) {
-  const origin = new URL(base).origin;
-  html = html.replace('<!-- URL -->','<link rel="canonical" href="'+escape(origin)+'/"><meta property="og:url" content="'+escape(origin)+'/"><meta property="og:image" content="'+escape(origin)+'/ganesha-concept.webp">');
-}
+const origin = new URL(process.env.SITE_URL || 'https://srisaiartsandcrafts.pages.dev').origin;
+html = html.replace('<!-- URL -->','<link rel="canonical" href="'+origin+'/"><meta property="og:url" content="'+origin+'/"><meta property="og:image" content="'+origin+'/ganesha-concept.webp">');
 await rm(out,{recursive:true,force:true});
 await mkdir(out);
 for (const name of ['mark.svg','ganesha-concept.webp','style.css','enquiry.js','_headers',...images]) await copyFile(name,out+'/'+name);
 const deities = ["Lakshmi","Krishna","Shiva","Saraswati","Hanuman","Vishnu","Durga","Rama","Murugan","Venkateswara"];
-const samples = deities.map(name => '<figure><a href="/'+name+'.webp"><img loading="lazy" src="/'+name+'.webp" alt="Wood carving concept of '+name+'"></a><figcaption>'+name+' <small>AI concept</small></figcaption></figure>').join('');
-const gallery = '<section class="samples" id="samples"><h2>Sample collection</h2><p>These AI-generated illustrations explore wooden idol designs. They do not represent available stock or actual product photographs.</p><div>'+samples+'</div></section>';
-for (const name of deities) await copyFile(name+'.webp',out+'/'+name+'.webp');
-html = html.replace('<section id="about"',gallery+'<section id="about"').replace('href="#collection">Explore our collections','href="#samples">Explore our collections');
-const navigation = '<a href="/shop.html">Shop</a><a href="/wishlist.html">Wishlist</a><a href="/enquiry-cart.html">Enquiry cart</a>';
-html = html.replace('<a href="#home">Home</a>', navigation);
+const concepts = deities.map(name => ({
+  name, id:'design-'+name.toLowerCase(), photo:name+'.webp',
+  alt:name+' wooden idol illustration', concept:true, collection:'Divine idols'
+}));
+const records = published.map(({id,name,sku,wood,collection,priceINR,photo,alt,availability}) =>
+  ({id,name,sku,wood,collection,priceINR,photo,alt,availability}));
+const all = [...records,...concepts];
+if(new Set(all.map(item=>item.id)).size!==all.length) throw Error('Reserved design ID');
+const pathFor = item => item.concept ? '/'+item.id : '/product-'+item.id;
+const nav = `<header class="top">
+<a class="brand" href="/"><img src="/mark.svg" width="44" height="44" alt=""><span>Sri Sai Arts &amp; Crafts<small>WOODEN IDOLS &amp; SCULPTURES</small></span></a>
+<button id="toggle" aria-expanded="false" aria-controls="links">Menu</button>
+<nav id="links" aria-label="Main"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#about">Our story</a><a href="/wishlist">Wishlist</a><a href="/enquiry-cart">Enquiry cart</a><a class="nav-cta" href="/#contact">Contact</a></nav></header>`;
+const gallery = `<section class="samples" id="samples"><p class="eyebrow">DEVOTIONAL ART</p><h2>Explore the designs</h2>
+<p>AI-generated studies of wooden idols. Each is a reference for an enquiry, with availability to be confirmed.</p>
+<div>${concepts.map(item=>`<figure><a href="${pathFor(item)}"><img loading="lazy" src="/${item.photo}" alt="${item.alt}"><figcaption>${item.name}<small>View concept &rarr;</small></figcaption></a></figure>`).join('')}</div></section>`;
+const script = '<script defer src="/shopping.js"></script>';
+const footer = '<footer><a href="/">Sri Sai Arts &amp; Crafts</a><a href="/shop">Browse designs</a><a href="/#contact">Prepare an enquiry</a></footer>';
+html = html.replace(/<header.*?<\/header>/s,nav).replace('</head>',script+'</head>')
+  .replace('<section id="about"',gallery+'<section id="about"')
+  .replace('href="#collection">Explore our collections','href="#samples">Explore designs')
+  .replace('FIRST COLLECTION COMING SOON','DESIGN PREVIEW');
 await writeFile(out+'/index.html',html);
-const frame = (title, body) => '<!doctype html><html lang="en-IN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+' | Sri Sai Arts &amp; Crafts</title><link rel="stylesheet" href="/style.css"><script src="/shopping.js" defer></script><body><a class="skip" href="#content">Skip to content</a><header class="top"><a class="brand" href="/">Sri Sai Arts &amp; Crafts</a><nav aria-label="Shopping">'+navigation+'</nav></header><main id="content" class="catalog"><h1>'+escape(title)+'</h1>'+body+'</main><footer><a href="/#contact">Contact Sri Sai Arts &amp; Crafts</a></footer></body></html>';
-const pages = {'shop':'Shop wooden art','wishlist':'Your wishlist','enquiry-cart':'Your enquiry cart'};
-for (const [key,title] of Object.entries(pages)) {
-  const search = key === 'shop' ? '<label>Search the catalogue<input id="query" type="search" placeholder="Name, wood or collection"></label>' : '';
-  await writeFile(out+'/'+key+'.html',frame(title,search+'<section data-view="'+key+'" aria-live="polite"></section><noscript>Enable JavaScript to use the catalogue tools.</noscript>'+(key==='shop'?gallery:'')));
-}
-const records = published.map(({id,name,sku,wood,collection,priceINR,photo,alt,availability})=>({id,name,sku,wood,collection,priceINR,photo,alt,availability}));
-await writeFile(out+'/published.json',JSON.stringify({products:records,whatsapp:data.whatsapp}));
 await copyFile('shopping.js',out+'/shopping.js');
-for (const [i,p] of published.entries()) {
-  const controls = '<section data-product="'+p.id+'"></section>';
-  await writeFile(out+'/product-'+p.id+'.html',frame(p.name,cards[i]+controls));
+await writeFile(out+'/published.json',JSON.stringify({products:all,whatsapp:data.whatsapp}));
+const urls=['/'];
+async function page(path,title,description,body,image='ganesha-concept.webp',index=true){
+  if(index) urls.push(path);
+  await writeFile(out+path+'.html',`<!doctype html><html lang="en-IN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escape(title)} | Sri Sai Arts &amp; Crafts</title>
+<meta name="description" content="${escape(description)}"><link rel="canonical" href="${origin+path}">
+<meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
+<meta property="og:image" content="${origin}/${image}"><meta property="og:url" content="${origin+path}">
+${index?'':'<meta name="robots" content="noindex">'}<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css">${script}</head><body><a class="skip" href="#content">Skip to content</a>${nav}
+<main class="catalog" id="content">${body}</main>${footer}</body></html>`);
 }
-await writeFile(out+'/404.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | Sri Sai Arts &amp; Crafts</title><link rel="stylesheet" href="/style.css"><main class="collections"><h1>Page not found</h1><p><a class="button" href="/">Return to Sri Sai Arts &amp; Crafts</a></p></main></html>');
-
+for(const [i,item] of concepts.entries()){
+  await copyFile(item.photo,out+'/'+item.photo);
+  const description = item.name+' wooden idol design inspiration. This AI-generated illustration depicts a concept only. Size, materials, price and availability require confirmation.';
+  await page(pathFor(item),item.name+' design',description,`<div class="study">
+<button class="zoom" aria-label="Enlarge ${item.name}"><img src="/${item.photo}" alt="${item.alt}"><span>Zoom +</span></button>
+<div><a href="/#samples">&larr; All designs</a><p class="eyebrow">AI-GENERATED CONCEPT</p><h1>${item.name}</h1>
+<p>${description}</p><section data-product="${item.id}"></section>
+<p><a href="${pathFor(concepts[(i+9)%10])}">Previous design</a> &nbsp; <a href="${pathFor(concepts[(i+1)%10])}">Next design</a></p></div></div>
+<dialog aria-label="Enlarged design"><button>Close</button><img src="/${item.photo}" alt="${item.alt}"></dialog>`,item.photo);
+}
+for(const [i,p] of published.entries()) await page(pathFor(p),p.name,p.description,
+  '<h1>'+escape(p.name)+'</h1>'+cards[i]+'<section data-product="'+p.id+'"></section>',p.photo||undefined);
+for(const [key,title] of Object.entries({shop:'Explore wooden art',wishlist:'Your wishlist','enquiry-cart':'Your enquiry cart'})){
+  const search = key==='shop'?'<p>Browse design inspiration and published pieces. AI concepts are illustrations only.</p><label>Search by name or collection<input id="query" type="search"></label><label>Sort<select id="sort"><option value="">Collection order</option><option value="name">Name A–Z</option><option value="price">Price, low to high</option></select></label>':'';
+  await page('/'+key,title,title+' at Sri Sai Arts & Crafts. Browse wooden idol designs and prepare an enquiry.',
+    '<h1>'+title+'</h1>'+search+'<section data-view="'+key+'" aria-live="polite">Loading collection…</section><noscript><a href="/#samples">Browse the design gallery</a></noscript>',undefined,key==='shop');
+}
+await writeFile(out+'/robots.txt','User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml');
+await writeFile(out+'/sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(path=>'<url><loc>'+origin+path+'</loc></url>').join('')+'</urlset>');
+await page('/404','Page not found','Return to the gallery','<h1>Page not found</h1><a href="/">Return home</a>',undefined,false);
