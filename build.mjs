@@ -49,6 +49,11 @@ if (base) {
 await rm(out,{recursive:true,force:true});
 await mkdir(out);
 for (const name of ['mark.svg','ganesha-concept.webp','style.css','enquiry.js','_headers',...images]) await copyFile(name,out+'/'+name);
+const deities = ["Lakshmi","Krishna","Shiva","Saraswati","Hanuman","Vishnu","Durga","Rama","Murugan","Venkateswara"];
+const samples = deities.map(name => '<figure><a href="/'+name+'.webp"><img loading="lazy" src="/'+name+'.webp" alt="Wood carving concept of '+name+'"></a><figcaption>'+name+' <small>AI concept</small></figcaption></figure>').join('');
+const gallery = '<section class="samples" id="samples"><h2>Sample collection</h2><p>These AI-generated illustrations explore wooden idol designs. They do not represent available stock or actual product photographs.</p><div>'+samples+'</div></section>';
+for (const name of deities) await copyFile(name+'.webp',out+'/'+name+'.webp');
+html = html.replace('<section id="about"',gallery+'<section id="about"').replace('href="#collection">Explore our collections','href="#samples">Explore our collections');
 const navigation = '<a href="/shop.html">Shop</a><a href="/wishlist.html">Wishlist</a><a href="/enquiry-cart.html">Enquiry cart</a>';
 html = html.replace('<a href="#home">Home</a>', navigation);
 await writeFile(out+'/index.html',html);
@@ -56,7 +61,7 @@ const frame = (title, body) => '<!doctype html><html lang="en-IN"><meta charset=
 const pages = {'shop':'Shop wooden art','wishlist':'Your wishlist','enquiry-cart':'Your enquiry cart'};
 for (const [key,title] of Object.entries(pages)) {
   const search = key === 'shop' ? '<label>Search the catalogue<input id="query" type="search" placeholder="Name, wood or collection"></label>' : '';
-  await writeFile(out+'/'+key+'.html',frame(title,search+'<section data-view="'+key+'" aria-live="polite"></section><noscript>Enable JavaScript to use the catalogue tools.</noscript>'));
+  await writeFile(out+'/'+key+'.html',frame(title,search+'<section data-view="'+key+'" aria-live="polite"></section><noscript>Enable JavaScript to use the catalogue tools.</noscript>'+(key==='shop'?gallery:'')));
 }
 const records = published.map(({id,name,sku,wood,collection,priceINR,photo,alt,availability})=>({id,name,sku,wood,collection,priceINR,photo,alt,availability}));
 await writeFile(out+'/published.json',JSON.stringify({products:records,whatsapp:data.whatsapp}));
