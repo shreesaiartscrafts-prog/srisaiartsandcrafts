@@ -39,7 +39,7 @@ for (const p of published) {
 }
 let html = await readFile('template.html','utf8');
 html = html.replace('<!-- PRODUCTS -->',cards.length ? '<h2 class="pieces-title">Explore the pieces</h2><div class="cards pieces">'+cards.join('')+'</div>' : '')
-  .replace('<!-- CONTACT -->',links.length ? '<div class="contact-links">'+links.join('')+'</div>' : '<p>Our business enquiry channels are being prepared.</p>')
+  .replace('<!-- CONTACT -->',links.length ? '<div class="contact-links">'+links.join('')+'</div>' : '<p>You can copy your request or share it using your device. Direct messaging is coming soon.</p>')
   .replace('<!-- STATUS -->',cards.length ? 'EXPLORE THE CATALOGUE' : 'FIRST COLLECTION COMING SOON');
 const origin = new URL(process.env.SITE_URL || 'https://srisaiartsandcrafts.pages.dev').origin;
 html = html.replace('<!-- URL -->','<link rel="canonical" href="'+origin+'/"><meta property="og:url" content="'+origin+'/"><meta property="og:image" content="'+origin+'/ganesha-concept.webp">');
@@ -76,7 +76,7 @@ const nav = `<header class="top">
 <button id="toggle" aria-expanded="false" aria-controls="links">Menu</button>
 <nav id="links" aria-label="Main"><a href="/shop">Shop</a><a href="/collections">Collections</a><a href="/#craft">Craft</a><a href="/#about">Our story</a><a href="/wishlist">Wishlist <span data-count="saved"></span></a><a href="/enquiry-cart">Enquiry cart <span data-count="cart"></span></a><a class="nav-cta" href="/#contact">Contact</a></nav></header>
 <nav class="dock" aria-label="Mobile shortcuts">${dock}</nav><div id="notice" role="status"></div>`;
-const gallery = `<section class="samples" id="samples"><p class="eyebrow">DEVOTIONAL ART</p><h2>Explore the designs</h2>
+const gallery = `<section class="samples" id="samples"><p class="eyebrow">DEVOTIONAL ART</p><h2>The idol gallery</h2>
 <p>Choose an AI concept to view the details or plan an enquiry.</p>
 <div>${concepts.map(item=>`<figure><a href="${pathFor(item)}"><img loading="lazy" src="/${item.photo}" alt="${item.alt}"><figcaption>${item.name}<small>View design &rarr;</small></figcaption></a></figure>`).join('')}</div></section>`;
 const script = '<script defer src="/shopping.js"></script>';
@@ -109,11 +109,12 @@ ${index?'':'<meta name="robots" content="noindex">'}<link rel="icon" href="/mark
 }
 for(const [i,item] of concepts.entries()){
   await copyFile(item.photo,out+'/'+item.photo);
-  const description = 'Use this '+item.name+' illustration as a reference. Ask about available sizes, materials and pricing in your enquiry.';
+  const description = 'Explore this '+item.name+' concept. Use it to ask about a similar carving, including size, finish and price.';
   await page(pathFor(item),item.name+' design',description,`<div class="study">
 <button class="zoom" aria-label="Zoom + ${item.name}"><img src="/${item.photo}" alt="${item.alt}"><span>Zoom +</span></button>
-<div><a href="/#samples">&larr; All designs</a><p class="eyebrow">AI-GENERATED CONCEPT</p><h1>${item.name}</h1>
-<p>${description}</p><a class="plan" href="/?design=${item.id}#contact">Plan a similar design &rarr;</a><section data-product="${item.id}"></section>
+<div><a href="/shop" class="return-shop">&larr; All designs</a><p class="eyebrow">AI-GENERATED CONCEPT</p><h1>${item.name}</h1>
+<p>${description}</p><a class="plan" href="/?design=${item.id}#contact">Request a similar design &rarr;</a><section data-product="${item.id}"></section>
+<details class="measure"><summary>Choosing the right size</summary><p>Measure the space from the shelf to the top of the opening. Include the pedestal in the total height and check the depth of the base.</p></details>
 <p class="browse"><a href="${pathFor(concepts[(i+9)%10])}">&larr; Previous</a><a href="${pathFor(concepts[(i+1)%10])}">Next &rarr;</a></p></div></div>
 <dialog aria-label="Enlarged design"><div class="viewer"><button>Close</button><button id="magnify">Zoom in</button></div><img src="/${item.photo}" alt="${item.alt}"></dialog><section class="related"><h2>More designs</h2><div>${[1,2,3].map(offset=>{
     const next=concepts[(i+offset)%concepts.length];
@@ -133,7 +134,7 @@ for(const [key,title] of Object.entries({shop:'Explore wooden art',wishlist:'You
     '<h1>'+title+'</h1>'+controls+'<section data-view="'+key+'" aria-live="polite"><span class="loading">Loading collection…</span></section><noscript><a href="/#samples">Browse the design gallery</a></noscript>',undefined,key==='shop');
 }
 await page('/collections','Collections','Discover wooden art for your space.',
-  `<section class="guide"><p class="eyebrow">SRI SAI ARTS &amp; CRAFTS</p><h1>Collections</h1>${directory}<a href="/shop">Explore all designs &rarr;</a></section>`);
+  `<section class="collection-cover"><figure><img src="/Krishna.webp" alt="Illustrated wooden Krishna"><figcaption>Krishna &middot; AI concept</figcaption></figure><div><p class="eyebrow">SRI SAI ARTS &amp; CRAFTS</p><h1>Collections</h1>${directory}<a href="/shop">Explore all designs &rarr;</a></div></section>`);
 for(const [slug,name,copy] of collections){
   const pieces=published.flatMap((p,i)=>p.collection===name?[`<a href="${pathFor(p)}">${escape(p.name)} &rarr;</a>`]:[]);
   await page('/collection-'+slug,name,copy,`<section class="guide">
