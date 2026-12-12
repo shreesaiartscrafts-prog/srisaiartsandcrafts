@@ -59,16 +59,18 @@ const pathFor = item => item.concept ? '/'+item.id : '/product-'+item.id;
 const nav = `<header class="top">
 <a class="brand" href="/"><img src="/mark.svg" width="44" height="44" alt=""><span>Sri Sai Arts &amp; Crafts<small>WOODEN IDOLS &amp; SCULPTURES</small></span></a>
 <button id="toggle" aria-expanded="false" aria-controls="links">Menu</button>
-<nav id="links" aria-label="Main"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#about">Our story</a><a href="/wishlist">Wishlist</a><a href="/enquiry-cart">Enquiry cart</a><a class="nav-cta" href="/#contact">Contact</a></nav></header>`;
+<nav id="links" aria-label="Main"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#craft">Craft</a><a href="/#about">Our story</a><a href="/wishlist">Wishlist</a><a href="/enquiry-cart">Enquiry cart</a><a class="nav-cta" href="/#contact">Contact</a></nav></header>`;
 const gallery = `<section class="samples" id="samples"><p class="eyebrow">DEVOTIONAL ART</p><h2>Explore the designs</h2>
-<p>AI-generated studies of wooden idols. Each is a reference for an enquiry, with availability to be confirmed.</p>
+<p>Explore AI-generated illustrations for inspiration. Select a design to see its details or prepare an enquiry.</p>
 <div>${concepts.map(item=>`<figure><a href="${pathFor(item)}"><img loading="lazy" src="/${item.photo}" alt="${item.alt}"><figcaption>${item.name}<small>View concept &rarr;</small></figcaption></a></figure>`).join('')}</div></section>`;
 const script = '<script defer src="/shopping.js"></script>';
-const footer = '<footer><a href="/">Sri Sai Arts &amp; Crafts</a><a href="/shop">Browse designs</a><a href="/#contact">Prepare an enquiry</a></footer>';
+const footer = `<footer><a class="brand" href="/"><img src="/mark.svg" width="46" height="46" alt="">Sri Sai Arts &amp; Crafts</a>
+<nav aria-label="Footer"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#craft">Craft</a><a href="/#contact">Contact</a></nav><small>&copy; ${new Date().getFullYear()} Sri Sai Arts &amp; Crafts</small></footer>`;
 html = html.replace(/<header.*?<\/header>/s,nav).replace('</head>',script+'</head>')
-  .replace('<section id="about"',gallery+'<section id="about"')
+  .replace('<!-- GALLERY -->',gallery)
   .replace('href="#collection">Explore our collections','href="#samples">Explore designs')
   .replace('FIRST COLLECTION COMING SOON','DESIGN PREVIEW');
+html=html.replace(/<footer>.*?<\/footer>/s,footer);
 await writeFile(out+'/index.html',html);
 await copyFile('shopping.js',out+'/shopping.js');
 await writeFile(out+'/published.json',JSON.stringify({products:all,whatsapp:data.whatsapp}));
@@ -87,7 +89,7 @@ ${index?'':'<meta name="robots" content="noindex">'}<link rel="icon" href="/mark
 }
 for(const [i,item] of concepts.entries()){
   await copyFile(item.photo,out+'/'+item.photo);
-  const description = item.name+' wooden idol design inspiration. This AI-generated illustration depicts a concept only. Size, materials, price and availability require confirmation.';
+  const description = 'Use this '+item.name+' illustration as a reference. Ask about available sizes, materials and pricing in your enquiry.';
   await page(pathFor(item),item.name+' design',description,`<div class="study">
 <button class="zoom" aria-label="Enlarge ${item.name}"><img src="/${item.photo}" alt="${item.alt}"><span>Zoom +</span></button>
 <div><a href="/#samples">&larr; All designs</a><p class="eyebrow">AI-GENERATED CONCEPT</p><h1>${item.name}</h1>
