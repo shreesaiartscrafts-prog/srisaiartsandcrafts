@@ -61,8 +61,8 @@ const nav = `<header class="top">
 <button id="toggle" aria-expanded="false" aria-controls="links">Menu</button>
 <nav id="links" aria-label="Main"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#craft">Craft</a><a href="/#about">Our story</a><a href="/wishlist">Wishlist <span data-count="saved"></span></a><a href="/enquiry-cart">Enquiry cart <span data-count="cart"></span></a><a class="nav-cta" href="/#contact">Contact</a></nav></header>`;
 const gallery = `<section class="samples" id="samples"><p class="eyebrow">DEVOTIONAL ART</p><h2>Explore the designs</h2>
-<p>Explore AI-generated illustrations for inspiration. Select a design to see its details or prepare an enquiry.</p>
-<div>${concepts.map(item=>`<figure><a href="${pathFor(item)}"><img loading="lazy" src="/${item.photo}" alt="${item.alt}"><figcaption>${item.name}<small>View concept &rarr;</small></figcaption></a></figure>`).join('')}</div></section>`;
+<p>Choose an AI concept to view the details or plan an enquiry.</p>
+<div>${concepts.map(item=>`<figure><a href="${pathFor(item)}"><img loading="lazy" src="/${item.photo}" alt="${item.alt}"><figcaption>${item.name}<small>View design &rarr;</small></figcaption></a></figure>`).join('')}</div></section>`;
 const script = '<script defer src="/shopping.js"></script>';
 const footer = `<footer><a class="brand" href="/"><img src="/mark.svg" width="46" height="46" alt="">Sri Sai Arts &amp; Crafts</a>
 <nav aria-label="Footer"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#craft">Craft</a><a href="/faq">FAQ</a><a href="/#contact">Contact</a></nav><small>&copy; ${new Date().getFullYear()} Sri Sai Arts &amp; Crafts</small></footer>`;
@@ -94,7 +94,7 @@ for(const [i,item] of concepts.entries()){
 <button class="zoom" aria-label="Enlarge ${item.name}"><img src="/${item.photo}" alt="${item.alt}"><span>Zoom +</span></button>
 <div><a href="/#samples">&larr; All designs</a><p class="eyebrow">AI-GENERATED CONCEPT</p><h1>${item.name}</h1>
 <p>${description}</p><section data-product="${item.id}"></section>
-<p><a href="${pathFor(concepts[(i+9)%10])}">Previous design</a> &nbsp; <a href="${pathFor(concepts[(i+1)%10])}">Next design</a></p></div></div>
+<p class="browse"><a href="${pathFor(concepts[(i+9)%10])}">&larr; Previous</a><a href="${pathFor(concepts[(i+1)%10])}">Next &rarr;</a></p></div></div>
 <dialog aria-label="Enlarged design"><div class="viewer"><button>Close</button><button id="magnify">Zoom in</button></div><img src="/${item.photo}" alt="${item.alt}"></dialog><section class="related"><h2>More designs</h2><div>${[1,2,3].map(offset=>{
     const next=concepts[(i+offset)%concepts.length];
     return `<a href="${pathFor(next)}"><img loading="lazy" src="/${next.photo}" alt="">${next.name} &middot; AI concept</a>`;
@@ -103,7 +103,7 @@ for(const [i,item] of concepts.entries()){
 for(const [i,p] of published.entries()) await page(pathFor(p),p.name,p.description,
   '<h1>'+escape(p.name)+'</h1>'+cards[i]+'<section data-product="'+p.id+'"></section>',p.photo||undefined);
 for(const [key,title] of Object.entries({shop:'Explore wooden art',wishlist:'Your wishlist','enquiry-cart':'Your enquiry cart'})){
-  const search = key==='shop'?'<div class="toolbar"><p>Browse design inspiration and published pieces. AI concepts are illustrations only.</p><label>Search designs<input placeholder="Try Krishna or Lakshmi" id="query" type="search"></label><label>Sort<select id="sort"><option value="">Collection order</option><option value="name">Name A–Z</option></select></label><button id="clear">Reset</button><output id="matches"></output></div>':'';
+  const search = key==='shop'?'<div class="toolbar"><p>AI concepts are shown for inspiration.</p><label>Search designs<input placeholder="Try Krishna or Lakshmi" id="query" type="search"></label><label>Sort<select id="sort"><option value="">Collection order</option><option value="name">Name A–Z</option></select></label><button id="clear">Reset</button><output id="matches"></output></div>':'';
   const controls = key==='shop' ? search.replace('</select>',(published.length?'<option value="price">Price, low to high</option>':'')+'</select>') : '';
   await page('/'+key,title,title+' at Sri Sai Arts & Crafts. Browse wooden idol designs and prepare an enquiry.',
     '<h1>'+title+'</h1>'+controls+'<section data-view="'+key+'" aria-live="polite">Loading collection…</section><noscript><a href="/#samples">Browse the design gallery</a></noscript>',undefined,key==='shop');

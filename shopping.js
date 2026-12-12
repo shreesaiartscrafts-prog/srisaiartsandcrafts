@@ -35,7 +35,9 @@ function save() {
   render();
 }
 function button(parent,label,action) {
-  node(parent,'button',label).addEventListener('click',action);
+  const control=node(parent,'button',label);
+  control.addEventListener('click',action);
+  return control;
 }
 function link(parent,label,url) {
   const a=node(parent,'a',label);a.href=url;return a;
@@ -106,20 +108,34 @@ function render() {
       if(p.priceINR!=null){total+=p.priceINR*qty;priced++;}
     }else{
       if(view==='shop' && p.photo){
-        button(row,'Quick view',()=>preview(p,url));
-        row.querySelector('button').className='quick';
+        button(row,'Quick view',()=>preview(p,url)).className='quick';
       }
+      const actions=node(row,'div');
+      actions.className='actions';
       if(container.dataset.product){
-        button(row,'Share design',async()=>{
+        button(actions,'Share design',async()=>{
           try {
             if(navigator.share) await navigator.share({title:p.name,url});
             else { await navigator.clipboard.writeText(url); node(row,'p','Link copied.'); }
           } catch(error){ if(error.name!=='AbortError') node(row,'p',url); }
         });
       }
-      button(row,wishlist[p.id]?'Remove from wishlist':'Save to wishlist',()=>{wishlist[p.id]=!wishlist[p.id];save();});
-      if(cart[p.id]) link(row,'View enquiry cart','/enquiry-cart');
-      else button(row,'Add to enquiry cart',()=>{cart[p.id]=1;save();});
+      const saved=wishlist[p.id];
+      const favourite=button(actions,saved?'Remove from wishlist':'Save to wishlist',()=>{
+        wishlist[p.id]=!saved;
+        save();
+        document.getElementById('save-'+p.id)?.focus({preventScroll:true});
+      });
+      favourite.id='save-'+p.id;
+      favourite.className='favourite';
+      favourite.setAttribute('aria-pressed',String(Boolean(saved)));
+      if(!container.dataset.product){
+        favourite.title=favourite.textContent;
+        favourite.setAttribute('aria-label',favourite.textContent+' '+p.name);
+        favourite.textContent=saved?'\u2665':'\u2661';
+      }
+      if(cart[p.id]) link(actions,'View enquiry cart','/enquiry-cart').className='enquire';
+      else button(actions,'Add to enquiry cart',()=>{cart[p.id]=1;save();}).className='enquire';
     }
   }
   if(view==='enquiry-cart'){

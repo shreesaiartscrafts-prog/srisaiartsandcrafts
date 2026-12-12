@@ -67,8 +67,6 @@ footer{flex-wrap:wrap;padding:38px var(--gutter);background:#301d16;color:var(--
 .catalog article img{max-width:430px}
 .catalog article h2{font-size:32px;margin-top:16px}
 .catalog article h2 a{text-decoration:none}
-.catalog article button{margin:6px 8px 6px 0;padding:12px}
-.catalog article button:first-of-type{background:transparent;color:var(--ink);border:1px solid var(--bronze)}
 .study .eyebrow{margin-top:38px}
 .zoom{padding:0;cursor:zoom-in}
 .zoom img{width:100%}
@@ -115,8 +113,6 @@ html{scroll-behavior:smooth}
 .catalog article>a img{transition:transform .25s}
 .catalog article>a:hover img{transform:scale(1.025)}
 [data-view=shop] article,[data-view=wishlist] article{position:relative}
-[data-view=shop] article button.quick{position:absolute;top:8px;right:6px;background:#fffdf7;border:none;box-shadow:0 2px 12px #24140833}
-[data-view=shop] article button:nth-of-type(2){background:transparent;border:1px solid var(--bronze);color:var(--ink)}
 [data-view] h2 a{font-size:clamp(24px,2.2vw,36px)}
 [data-view] h2 a:hover{text-decoration:underline!important}
 [data-view] article p{color:#694d34;font-size:14px}
@@ -153,3 +149,56 @@ summary{cursor:pointer;font:24px/1.4 Georgia,serif}
 .related a{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.catalog article>a img{transition:none}}
+.catalog{padding-block:clamp(32px,4vw,64px)}
+.catalog>h1{font-size:clamp(36px,4.5vw,64px)}
+.toolbar{padding:12px 0 18px;gap:12px 18px}
+.toolbar label{font-size:14px}
+.toolbar input,.toolbar select,.toolbar button{height:46px;padding:10px 14px}
+.toolbar button{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.toolbar output{font-size:14px}
+[data-view=shop],[data-view=wishlist]{grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 22px;margin-top:24px}
+[data-view=shop] article,[data-view=wishlist] article{min-width:0;display:flex;flex-direction:column;border:0;padding:0}
+[data-view] article h2{font-size:clamp(21px,2vw,30px);margin-top:14px;overflow-wrap:anywhere}
+[data-view] article h2 a{font-size:inherit}
+[data-view] article p{margin:6px 0 14px;font-size:13px}
+.actions{margin-top:auto}
+.actions .enquire{display:block;width:100%;text-decoration:none;text-align:center;background:var(--ink);color:white;font:600 14px/1.4 "Segoe UI",sans-serif;padding:13px 6px}
+.actions .enquire:hover{background:#70412a}
+[data-view] .favourite,[data-view] .quick{position:absolute;top:10px;background:#fffdf7;color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 8px #25150020}
+[data-view] .favourite{right:10px;border-radius:50%;width:44px;height:44px;padding:0;font:26px/1 Arial,sans-serif}
+[data-view] .favourite[aria-pressed=true]{color:#800020}
+[data-view] .quick{left:10px;padding:8px 12px;font-size:13px}
+[data-product] .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
+[data-product] .actions button:not(.enquire){background:transparent;border:1px solid #baa587;color:var(--ink);padding:12px 5px}
+[data-product] .actions .enquire{grid-column:1/-1;grid-row:1;padding:16px}
+[data-product] article{border:0;padding:0}
+.browse{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:26px;padding-top:16px}
+.browse a{text-decoration:none;padding:8px 0}
+.study>div{max-width:500px}
+.study .zoom{max-width:540px;justify-self:center}
+.study .zoom img{max-height:72vh;object-fit:contain}
+footer nav{gap:16px}
+@media(min-width:761px) and (max-width:1100px){
+[data-view=shop],[data-view=wishlist]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+[data-view=shop],[data-view=wishlist]{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}
+[data-view] article h2{font-size:clamp(17px,4.6vw,23px)}
+[data-view] article p{font-size:12px;line-height:1.45}
+[data-view] .actions .enquire{font-size:12px;padding:13px 2px}
+[data-view] .quick{position:static;order:1;background:transparent;box-shadow:none;padding:6px;text-decoration:underline;text-underline-offset:4px}
+[data-view] .favourite{right:5px;top:5px}
+.study{gap:20px}
+.study .zoom{width:100%;max-width:410px}
+.study .zoom img{max-height:58vh}
+.study .eyebrow{margin:16px 0 6px}
+.study h1{font-size:38px}
+.study>div>p:not(.eyebrow){font-size:15px;margin-block:12px}
+[data-product] .actions{margin-top:16px}
+footer{display:grid;gap:14px}
+footer nav{justify-content:flex-start;font-size:13px}
+}
+@media(max-width:360px){
+[data-view] article h2{font-size:16px}
+[data-product] .actions button:not(.enquire){font-size:13px}
+}
