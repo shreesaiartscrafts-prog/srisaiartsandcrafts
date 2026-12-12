@@ -47,7 +47,7 @@ if (base) {
 }
 await rm(out,{recursive:true,force:true});
 await mkdir(out);
-for (const name of ['mark.svg','ganesha-concept.webp','style.css','_headers',...images]) await copyFile(name,out+'/'+name);
+for (const name of ['mark.svg','ganesha-concept.webp','style.css','enquiry.js','_headers',...images]) await copyFile(name,out+'/'+name);
 await writeFile(out+'/index.html',html);
 await writeFile(out+'/404.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | Sri Sai Arts &amp; Crafts</title><link rel="stylesheet" href="/style.css"><main class="collections"><h1>Page not found</h1><p><a class="button" href="/">Return to Sri Sai Arts &amp; Crafts</a></p></main></html>');
 
