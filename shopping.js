@@ -97,7 +97,17 @@ function render() {
   }
   if(!items.length) {
     container.classList.add('empty');
-    node(container,'p',view==='wishlist'?'Your saved pieces will appear here.':view==='enquiry-cart'?'Choose a piece to start an enquiry.':'No designs match these filters.');
+    if(view==='enquiry-cart'){
+      const mark=node(container,'img');
+      mark.src='/mark.svg';mark.alt='';mark.width=54;
+      node(container,'h2','Which piece caught your eye?');
+      node(container,'div','Add designs to ask about sizes, pricing and availability in one message.');
+      link(container,'Browse designs','/shop').className='button';
+      if(catalogue.products.some(p=>wishlist[p.id]))link(container,'View saved designs','/wishlist').className='alternative';
+      else link(container,'Plan a custom piece','/#contact').className='alternative';
+      return;
+    }
+    node(container,'p',view==='wishlist'?'Your saved pieces will appear here.':'No designs match these filters.');
     if(view==='shop'){
       button(container,'Clear search',resetSearch);
       link(container,'Describe a custom piece','/#contact').className='alternative';
@@ -120,10 +130,13 @@ function render() {
       else link(bar,'View enquiry cart','/enquiry-cart').className='button';
     }else link(bar,'Review request','#review').className='button';
   }
+  const isCart=view==='enquiry-cart';
+  const list=isCart?node(container,'div'):container;
+  if(isCart)list.className='selection';
   let refreshSummary;
   const summary=[];
   for(const p of items) {
-    const row=node(container,'article');
+    const row=node(list,'article');
     const url=new URL((p.concept?'/':'/product-')+p.id,location.origin).href;
     if(!container.dataset.product){
       if(p.photo){const img=node(link(row,'',url),'img');img.src=p.photo;img.alt=p.alt;img.loading='lazy';}
@@ -143,22 +156,25 @@ function render() {
       increase.setAttribute('aria-label','Increase quantity for '+p.name);
       increase.disabled=qty>=999;
       label.id='quantity-'+p.id;
+      input.inputMode='numeric';
       function setQuantity(value,focus){
         cart[p.id]=value;
-        save();
-        const updated=document.getElementById(label.id);
-        const target=updated.querySelector(focus==='increase'?'button:last-child':'button:first-child');
-        (target.disabled?updated.querySelector('input'):target).focus({preventScroll:true});
+        if(focus)input.value=value;
+        decrease.disabled=value<=1;
+        increase.disabled=value>=999;
+        if(focus && document.activeElement.disabled)input.focus({preventScroll:true});
+        try{localStorage.setItem('srisai-cart',JSON.stringify(cart));}
+        catch{notifyUser('Quantity changed for this page only.');}
+        refreshSummary();
       }
       input.oninput=()=>{
-        if(!input.value || !input.validity.valid)return;
-        cart[p.id]=input.valueAsNumber;
-        decrease.disabled=cart[p.id]<=1;
-        increase.disabled=cart[p.id]>=999;
-        try{localStorage.setItem('srisai-cart',JSON.stringify(cart));}catch{}
-        refreshSummary();
+        if(input.validity.valid && input.value)setQuantity(input.valueAsNumber);
       };
-      input.onblur=()=>{input.value=cart[p.id];};
+      input.onblur=()=>{
+        if(!input.validity.valid || !input.value)notifyUser('Enter a whole number from 1 to 999. Previous quantity kept.');
+        input.value=cart[p.id];
+      };
+      input.onkeydown=e=>{if(e.key==='Enter')input.blur();};
       button(row,'Remove',()=>{
         const previous=cart[p.id],notes=customerNotes;
         delete cart[p.id];
@@ -170,7 +186,9 @@ function render() {
           save();
         });
       }).className='remove';
-      summary.push(()=>[p.concept?'Similar design request: '+p.name:p.name,p.sku,'Qty '+cart[p.id],p.priceINR==null?'Request price':money(p.priceINR)+' each',url].filter(Boolean).join(' · '));
+      row.querySelector('.remove').setAttribute('aria-label','Remove '+p.name);
+
+      summary.push(()=>[p.concept?'Similar design request: '+p.name:p.name,p.sku,'Qty '+cart[p.id],p.priceINR==null?'':money(p.priceINR)+' each',url].filter(Boolean).join(' · '));
 
     }else{
       if(view==='shop' && p.photo){
@@ -206,34 +224,66 @@ function render() {
     }
   }
   if(view==='enquiry-cart'){
-    if(items.length>1)button(container,'Clear cart',()=>{
+    if(items.length>1)button(list,'Clear cart',()=>{
       if(confirm('Remove all designs and your enquiry notes?')){
+        const previous=cart,notes=customerNotes;
         cart={}; updateNotes(''); save();
+        notifyUser('Cart cleared',()=>{cart={...previous,...cart};if(!customerNotes)updateNotes(notes);save();});
       }
     });
     const panel=node(container,'section');
     panel.className='summary';panel.id='review';panel.tabIndex=-1;
-    node(panel,'h2','Your request');
+    const count=node(panel,'div');
+    count.className='piece-count';
+    count.setAttribute('role','status');
+    node(panel,'h2','Your enquiry');
     const priced=items.filter(p=>p.priceINR!=null);
     const subtotal=priced.length?node(panel,'p'):null;
-    const notes=node(node(panel,'label','Size, occasion or other requests'),'textarea');
+    const notes=node(node(panel,'label','Preferences (optional)'),'textarea');
     notes.value=customerNotes;
-    notes.placeholder='Add your preferences here';
-    const field=node(node(panel,'label','Enquiry summary'),'textarea');
+    notes.placeholder='Size, wood, finish or occasion';
+    const topics=node(panel,'fieldset');
+    node(topics,'legend','Ask about');
+    const options=cartTopics;
+    const checks=options.map(topic=>{
+      const label=node(topics,'label');
+      const check=node(label,'input');
+      check.type='checkbox';
+      check.checked=questions.includes(topic);
+      label.append(topic);
+      check.onchange=()=>{
+        questions=options.filter((_,i)=>checks[i].checked);
+        try{sessionStorage.setItem('cart-topics',JSON.stringify(questions));}catch{}
+        refreshSummary();
+      };
+      return check;
+    });
+    const field=node(node(panel,'label','Message preview'),'textarea');
+    const status=node(panel,'div');status.setAttribute('role','status');
+    status.className='copy-feedback';
     field.readOnly=true;
     refreshSummary=()=>{
+      status.textContent='';
+      const total=items.reduce((sum,p)=>sum+cart[p.id],0);
+      count.textContent=items.length+(items.length===1?' design':' designs')+' / '+total+(total===1?' piece':' pieces');
       if(subtotal)subtotal.textContent='Subtotal for priced pieces: '+money(priced.reduce((sum,p)=>sum+p.priceINR*cart[p.id],0));
-      field.value=['Hello Sri Sai Arts & Crafts, I am interested in:',...summary.map(line=>line()),customerNotes].join('\n');
+      const topicsText=new Intl.ListFormat('en-IN').format(questions.map(t=>t.toLowerCase()));
+      field.value=['Hello Sri Sai Arts & Crafts,','I am interested in the following:',
+        ...summary.map((line,i)=>(i+1)+'. '+line()),
+        customerNotes.trim()?'Preferences: '+customerNotes.trim():'',
+        topicsText?'Could you share details about '+topicsText+'?':''
+      ].filter(Boolean).join('\n');
     };
     notes.oninput=()=>{updateNotes(notes.value);refreshSummary();};
     refreshSummary();
-    node(panel,'p','Copy this draft to share it. Preparing an enquiry does not place an order.');
-    const status=node(panel,'p');status.setAttribute('role','status');
-    button(panel,'Copy enquiry',async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='Copied. Paste the enquiry into your conversation with Sri Sai Arts & Crafts.';}catch{field.select();status.textContent='Select Copy on your device.';}});
-    if(navigator.share)button(panel,'Share enquiry',async()=>{
+    const actions=node(panel,'div');
+    actions.className='send-actions';
+    button(actions,'Copy enquiry',async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='Copied. Paste the enquiry into your conversation with Sri Sai Arts & Crafts.';}catch{field.focus();field.select();status.textContent='Select Copy on your device.';}});
+    if(navigator.share)button(actions,'Share enquiry',async()=>{
       try{await navigator.share({text:field.value});}
       catch(error){if(error.name!=='AbortError')status.textContent='Use Copy enquiry instead.';}
     });
+    node(panel,'p','Copy or share your message to start a conversation. No order is placed.');
     if(catalogue.whatsapp){const wa=link(panel,'Enquire on WhatsApp','https://wa.me/'+catalogue.whatsapp);wa.onclick=()=>wa.href='https://wa.me/'+catalogue.whatsapp+'?text='+encodeURIComponent(field.value);}
   }
 }
@@ -276,6 +326,12 @@ function preview(item,url){
   modal.onclose=()=>modal.remove();
   modal.showModal();
 }
+const cartTopics=['Price','Availability','Actual photos','Delivery'];
+let questions=['Price','Availability'];
+try{
+  const stored=JSON.parse(sessionStorage.getItem('cart-topics'));
+  if(Array.isArray(stored))questions=cartTopics.filter(t=>stored.includes(t));
+}catch{}
 let customerNotes='';
 try{customerNotes=sessionStorage.getItem('enquiry-notes')||'';}catch{}
 function updateNotes(value){
