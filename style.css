@@ -379,3 +379,88 @@ button:enabled:active,.button:active,.enquire:active{transform:translateY(1px)}
 .hint{text-align:center;padding:8px;font-size:14px;color:#f4dfba}
 html:has(dialog[open]){overflow:hidden}
 .study + dialog :focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+
+/* Framed catalogue cards */
+:is([data-view=shop],[data-view=wishlist]) article,
+.samples figure,.related a,[data-view=enquiry-cart] article{
+  --inset:clamp(12px,1.3vw,22px);
+  background:#fffdf8;
+  border:1px solid #e2d3bd;
+  border-radius:16px;
+  box-shadow:0 4px 14px #492c1309;
+  min-width:0;
+}
+:is([data-view=shop],[data-view=wishlist]),.samples>div{row-gap:22px}
+:is([data-view=shop],[data-view=wishlist]) article>a:first-child,
+.samples img,.related img{border-radius:15px 15px 0 0}
+:is([data-view=shop],[data-view=wishlist]) article img{max-width:none}
+:is([data-view=shop],[data-view=wishlist]) article h2{
+  margin:var(--inset) var(--inset) 0;
+  font-size:clamp(21px,2vw,31px);
+  line-height:1.15;
+}
+:is([data-view=shop],[data-view=wishlist]) article p{
+  margin:5px var(--inset) 16px;color:#78542c;font-size:13px;
+}
+[data-view] article .actions{padding:0 var(--inset) var(--inset)}
+[data-view] article .quick{
+  position:static;order:1;box-shadow:none;
+  background:transparent;text-decoration:none;
+  margin:2px var(--inset) 6px;padding:0;
+  display:flex;justify-content:center;gap:8px;
+}
+[data-view] article .quick:before{
+  content:"";width:16px;height:16px;
+  border:1.5px solid;border-radius:80% 0;transform:rotate(45deg);
+  background:radial-gradient(circle,currentColor 3px,transparent 3.5px);
+}
+[data-view=shop] article .actions{padding-bottom:0}
+[data-view] article .quick:hover{background:#f6efdf}
+[data-view] article .favourite{background:#fffdf6f2;border:1px solid #fff9eb}
+[data-view] article .favourite[aria-pressed=true]{background:#fff3e2;color:#952942}
+.samples figure a{border-radius:inherit}
+.samples figure figcaption{margin:0;padding:16px 5px 14px;overflow-wrap:anywhere}
+.samples figure a:hover img{transform:none}
+.related div a{padding-bottom:14px;text-align:center;overflow-wrap:anywhere}
+.related img{margin-bottom:14px}
+[data-view=enquiry-cart] article{
+  padding:var(--inset);margin:0 0 16px;
+  grid-template-columns:118px minmax(0,1fr) auto;gap:6px 20px;
+}
+[data-view=enquiry-cart] article h2,[data-view=enquiry-cart] article p{margin:0}
+[data-view=enquiry-cart] article>a:first-child{border-radius:10px}
+[data-view=enquiry-cart] article .quantity{background:#f9f3e7;border-color:#cebaa1}
+[data-view=enquiry-cart] article .remove{justify-self:end}
+[data-view=enquiry-cart] article .remove:hover{color:#922721}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  :is([data-view=shop],[data-view=wishlist]) article,.samples figure,.related a{
+    transition:box-shadow .2s,border-color .2s;
+  }
+  :is([data-view=shop],[data-view=wishlist]) article:hover,.samples figure:hover,.related a:hover{
+    border-color:#b79764;box-shadow:0 8px 24px #48240818;
+  }
+}
+@media(max-width:760px){
+  :is([data-view=shop],[data-view=wishlist]) article{--inset:10px}
+  :is([data-view=shop],[data-view=wishlist]),.samples>div{gap:16px 10px}
+  :is([data-view=shop],[data-view=wishlist]) article h2{font-size:clamp(16px,4.8vw,23px)}
+  :is([data-view=shop],[data-view=wishlist]) article p{font-size:12px;margin-bottom:12px}
+  [data-view] article .quick{margin-bottom:2px}
+}
+@media(max-width:640px){
+  [data-view=enquiry-cart] article{grid-template-columns:31% minmax(0,1fr);gap:5px 14px}
+  [data-view=enquiry-cart] article>a:first-child{align-self:start}
+  [data-view=enquiry-cart] article .remove{grid-column:1;grid-row:4;justify-self:center}
+  [data-view=enquiry-cart] article .quantity{grid-row:3/5;align-self:center}
+}
+@media(max-width:360px){
+  :is([data-view=shop],[data-view=wishlist]) article{--inset:7px}
+  [data-view] article .actions .enquire{font-size:11px}
+}
+@media(max-width:760px){
+  .catalog:has([data-view=shop]){padding-top:22px}
+  .toolbar{gap:8px 12px;padding:8px 0 10px}
+  .toolbar p{font-size:13px;line-height:1.5}
+  [data-view=shop]{margin-top:14px}
+  [data-view=shop] article .quick{margin-block:0}
+}
