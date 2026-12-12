@@ -14,8 +14,10 @@ let catalogue;
 function counts(){
   const saved=Object.values(wishlist).filter(Boolean).length;
   const selected=Object.keys(cart).length;
-  document.querySelector('[data-count=saved]').textContent=saved?'('+saved+')':'';
-  document.querySelector('[data-count=cart]').textContent=selected?'('+selected+')':'';
+  for(const badge of document.querySelectorAll('[data-count]')){
+    const count=badge.dataset.count==='saved'?saved:selected;
+    badge.textContent=count?String(count):'';
+  }
 }
 counts();
 function sync(){
@@ -46,7 +48,7 @@ const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).
 const filters=new Map();
 function setupFilters(){
   if(view!=='shop')return;
-  const toolbar=document.querySelector('.toolbar');
+  const toolbar=document.querySelector('#fields');
   for(const [key,label] of Object.entries({collection:'Category',wood:'Wood type',availability:'Availability',dimensions:'Size'})){
     const values=[...new Set(catalogue.products.map(item=>item[key]).filter(Boolean))];
     if(!values.length || values.length===1 && catalogue.products.every(item=>item[key]))continue;
@@ -63,6 +65,7 @@ function setupFilters(){
   }
 }
 function render() {
+  container.classList.remove('empty');
   container.replaceChildren();
   const query=document.querySelector('#query')?.value.trim().toLowerCase()||'';
   const items=catalogue.products.filter(p=>{
@@ -84,6 +87,7 @@ function render() {
     document.querySelector('#matches').textContent=items.length+' '+(items.length===1?'result':'results');
   }
   if(!items.length) {
+    container.classList.add('empty');
     node(container,'p',view==='wishlist'?'Your saved pieces will appear here.':view==='enquiry-cart'?'Choose a piece to start an enquiry.':query?'No matching pieces.':'Our first collection is being prepared.');
     if(view==='shop')button(container,'Clear search',resetSearch);
     else link(container,'Browse designs','/shop').className='button';
@@ -103,7 +107,7 @@ function render() {
       const label=node(row,'label','Quantity for '+p.name);
       const input=node(label,'input');Object.assign(input,{type:'number',min:'1',max:'999',value:qty});
       input.onchange=()=>{if(input.value && input.validity.valid){cart[p.id]=input.valueAsNumber;save();}else input.reportValidity();};
-      button(row,'Remove',()=>{delete cart[p.id];if(!Object.keys(cart).length)updateNotes('');save();});
+      button(row,'Remove',()=>{delete cart[p.id];notifyUser('Removed from cart');if(!Object.keys(cart).length)updateNotes('');save();});
       summary.push([p.concept?'Similar design request: '+p.name:p.name,p.sku,'Qty '+qty,p.priceINR==null?'Request price':money(p.priceINR)+' each',url].filter(Boolean).join(' · '));
       if(p.priceINR!=null){total+=p.priceINR*qty;priced++;}
     }else{
@@ -123,6 +127,7 @@ function render() {
       const saved=wishlist[p.id];
       const favourite=button(actions,saved?'Remove from wishlist':'Save to wishlist',()=>{
         wishlist[p.id]=!saved;
+        notifyUser(saved?'Removed from wishlist':'Saved to wishlist');
         save();
         document.getElementById('save-'+p.id)?.focus({preventScroll:true});
       });
@@ -135,7 +140,7 @@ function render() {
         favourite.textContent=saved?'\u2665':'\u2661';
       }
       if(cart[p.id]) link(actions,'View enquiry cart','/enquiry-cart').className='enquire';
-      else button(actions,'Add to enquiry cart',()=>{cart[p.id]=1;save();}).className='enquire';
+      else button(actions,'Add to enquiry cart',()=>{cart[p.id]=1;save();notifyUser('Added to enquiry cart');}).className='enquire';
     }
   }
   if(view==='enquiry-cart'){
@@ -168,7 +173,7 @@ function render() {
 }
 async function start(){
   try{const response=await fetch('/published.json');if(!response.ok)throw Error();catalogue=await response.json();setupFilters();render();document.querySelector('#query')?.addEventListener('input',render);}
-  catch{container.textContent='The catalogue could not load. Please refresh to try again.';}
+  catch{container.textContent='The collection could not load. ';button(container,'Try again',()=>location.reload());}
 }
 function resetSearch(){
   document.querySelector('#query').value='';
@@ -210,7 +215,7 @@ menu.onclick=()=>showMenu(false);
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape' && menu.classList.contains('open')){showMenu(false);toggle.focus();}
 });
-const dialog=document.querySelector('dialog');
+const dialog=document.querySelector('.study + dialog');
 if(dialog){
   document.querySelector('.zoom').onclick=()=>dialog.showModal();
   dialog.querySelector('button').onclick=()=>dialog.close();
@@ -227,4 +232,25 @@ if(dialog){
     const distance=event.changedTouches[0].clientX-startX;
     if(Math.abs(distance)>90 && Math.abs(event.changedTouches[0].clientY-startY)<60)document.querySelectorAll('.study p a')[distance<0?1:0]?.click();
   };
+}
+
+let noticeTimer;
+function notifyUser(message){
+  const notice=document.querySelector('#notice');
+  clearTimeout(noticeTimer);
+  notice.textContent=message;
+  noticeTimer=setTimeout(()=>notice.textContent='',2400);
+}
+const filterPanel=document.querySelector('#filters');
+if(filterPanel){
+  document.querySelector('#options').onclick=()=>filterPanel.showModal();
+  document.querySelector('#apply').onclick=()=>filterPanel.close();
+  function focusSearch(){
+    if(location.hash==='#query')document.querySelector('#query').focus();
+  }
+  focusSearch();
+  window.addEventListener('hashchange',focusSearch);
+}
+for(const item of document.querySelectorAll('.dock a')){
+  if(item.pathname===location.pathname && !item.hash)item.setAttribute('aria-current','page');
 }

@@ -45,7 +45,7 @@ const origin = new URL(process.env.SITE_URL || 'https://srisaiartsandcrafts.page
 html = html.replace('<!-- URL -->','<link rel="canonical" href="'+origin+'/"><meta property="og:url" content="'+origin+'/"><meta property="og:image" content="'+origin+'/ganesha-concept.webp">');
 await rm(out,{recursive:true,force:true});
 await mkdir(out);
-for (const name of ['mark.svg','ganesha-concept.webp','style.css','enquiry.js','_headers',...images]) await copyFile(name,out+'/'+name);
+for (const name of ['mark.svg','ganesha-concept.webp','style.css','enquiry.js','_headers','font-licenses.txt','manrope.woff2','cormorant.woff2',...images]) await copyFile(name,out+'/'+name);
 const deities = ["Lakshmi","Krishna","Shiva","Saraswati","Hanuman","Vishnu","Durga","Rama","Murugan","Venkateswara"];
 const concepts = deities.map(name => ({
   name, id:'design-'+name.toLowerCase(), photo:name+'.webp',
@@ -56,18 +56,38 @@ const records = published.map(({id,name,sku,wood,collection,priceINR,photo,alt,a
 const all = [...records,...concepts];
 if(new Set(all.map(item=>item.id)).size!==all.length) throw Error('Reserved design ID');
 const pathFor = item => item.concept ? '/'+item.id : '/product-'+item.id;
+const collections = [
+  ['idols','Divine idols','For a home shrine, start with the deity and pose. Measure the space above the crown and leave room for the pedestal.'],
+  ['sculptures','Wooden sculptures','Consider the viewing angle. A sculpture on an open console may be seen from three sides. A niche frames the silhouette from the front.'],
+  ['decor',groups[2],'For an entryway or living room, note the colour of the wall and surrounding furniture. Include a preferred motif and overall size.'],
+  ['carvings','Traditional carvings','Consider a floral border, a geometric repeat or a relief panel. Describe the surface, pattern and depth you have in mind.']
+];
+const icons = [
+  'M3 10L12 3L21 10V21H15V14H9V21H3Z',
+  'M4 9H20V21H4ZM3 9L5 3H19L21 9M9 21V14H15V21',
+  'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',
+  'M12 21L4 13C-3 5 7 0 12 7C17 0 27 5 20 13Z',
+  'M4 7H20L21 21H3ZM8 9V6A4 4 0 0 1 16 6V9'
+];
+const dock = [['/','Home'],['/shop','Shop'],['/shop#query','Search'],['/wishlist','Saved','saved'],['/enquiry-cart','Cart','cart']]
+  .map(([href,label,key],i)=>`<a href="${href}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${icons[i]}"/></svg>${label}${key?`<span data-count="${key}"></span>`:''}</a>`).join('');
 const nav = `<header class="top">
 <a class="brand" href="/"><img src="/mark.svg" width="44" height="44" alt=""><span>Sri Sai Arts &amp; Crafts<small>WOODEN IDOLS &amp; SCULPTURES</small></span></a>
 <button id="toggle" aria-expanded="false" aria-controls="links">Menu</button>
-<nav id="links" aria-label="Main"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#craft">Craft</a><a href="/#about">Our story</a><a href="/wishlist">Wishlist <span data-count="saved"></span></a><a href="/enquiry-cart">Enquiry cart <span data-count="cart"></span></a><a class="nav-cta" href="/#contact">Contact</a></nav></header>`;
+<nav id="links" aria-label="Main"><a href="/shop">Shop</a><a href="/collections">Collections</a><a href="/#craft">Craft</a><a href="/#about">Our story</a><a href="/wishlist">Wishlist <span data-count="saved"></span></a><a href="/enquiry-cart">Enquiry cart <span data-count="cart"></span></a><a class="nav-cta" href="/#contact">Contact</a></nav></header>
+<nav class="dock" aria-label="Mobile shortcuts">${dock}</nav><div id="notice" role="status"></div>`;
 const gallery = `<section class="samples" id="samples"><p class="eyebrow">DEVOTIONAL ART</p><h2>Explore the designs</h2>
 <p>Choose an AI concept to view the details or plan an enquiry.</p>
 <div>${concepts.map(item=>`<figure><a href="${pathFor(item)}"><img loading="lazy" src="/${item.photo}" alt="${item.alt}"><figcaption>${item.name}<small>View design &rarr;</small></figcaption></a></figure>`).join('')}</div></section>`;
 const script = '<script defer src="/shopping.js"></script>';
 const footer = `<footer><a class="brand" href="/"><img src="/mark.svg" width="46" height="46" alt="">Sri Sai Arts &amp; Crafts</a>
 <nav aria-label="Footer"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#craft">Craft</a><a href="/faq">FAQ</a><a href="/#contact">Contact</a></nav><small>&copy; ${new Date().getFullYear()} Sri Sai Arts &amp; Crafts</small></footer>`;
+const directory = `<div class="directory">${collections.map(([slug,name])=>`<a href="/collection-${slug}">${name}<span aria-hidden="true">&nearr;</span></a>`).join('')}</div>`;
 html = html.replace(/<header.*?<\/header>/s,nav).replace('</head>',script+'</head>')
   .replace('<!-- GALLERY -->',gallery)
+  .replace(/<section class="collections".*?<\/section>/s,`<section class="collections" id="collection"><p class="eyebrow">COLLECTIONS</p><h2>Find your piece</h2>${directory}</section>`)
+  .replace('<option>General enquiry</option>','<option>Traditional carvings</option><option>General enquiry</option>')
+  .replace('<button class="button">Prepare message',`<details class="preferences"><summary>Size &amp; design preferences</summary><label>Preferred size<input name="size" placeholder="Include units and available space" maxlength="120"></label><label>Wood or finish<input name="finish" maxlength="120"></label><label>Occasion or timing<input name="occasion" maxlength="120"></label></details><button class="button">Prepare message`)
   .replace('href="#collection">Explore our collections','href="#samples">Explore designs')
   .replace('FIRST COLLECTION COMING SOON','DESIGN PREVIEW');
 html=html.replace(/<footer>.*?<\/footer>/s,footer);
@@ -91,9 +111,9 @@ for(const [i,item] of concepts.entries()){
   await copyFile(item.photo,out+'/'+item.photo);
   const description = 'Use this '+item.name+' illustration as a reference. Ask about available sizes, materials and pricing in your enquiry.';
   await page(pathFor(item),item.name+' design',description,`<div class="study">
-<button class="zoom" aria-label="Enlarge ${item.name}"><img src="/${item.photo}" alt="${item.alt}"><span>Zoom +</span></button>
+<button class="zoom" aria-label="Zoom + ${item.name}"><img src="/${item.photo}" alt="${item.alt}"><span>Zoom +</span></button>
 <div><a href="/#samples">&larr; All designs</a><p class="eyebrow">AI-GENERATED CONCEPT</p><h1>${item.name}</h1>
-<p>${description}</p><section data-product="${item.id}"></section>
+<p>${description}</p><a class="plan" href="/?design=${item.id}#contact">Plan a similar design &rarr;</a><section data-product="${item.id}"></section>
 <p class="browse"><a href="${pathFor(concepts[(i+9)%10])}">&larr; Previous</a><a href="${pathFor(concepts[(i+1)%10])}">Next &rarr;</a></p></div></div>
 <dialog aria-label="Enlarged design"><div class="viewer"><button>Close</button><button id="magnify">Zoom in</button></div><img src="/${item.photo}" alt="${item.alt}"></dialog><section class="related"><h2>More designs</h2><div>${[1,2,3].map(offset=>{
     const next=concepts[(i+offset)%concepts.length];
@@ -103,12 +123,26 @@ for(const [i,item] of concepts.entries()){
 for(const [i,p] of published.entries()) await page(pathFor(p),p.name,p.description,
   '<h1>'+escape(p.name)+'</h1>'+cards[i]+'<section data-product="'+p.id+'"></section>',p.photo||undefined);
 for(const [key,title] of Object.entries({shop:'Explore wooden art',wishlist:'Your wishlist','enquiry-cart':'Your enquiry cart'})){
-  const search = key==='shop'?'<div class="toolbar"><p>AI concepts are shown for inspiration.</p><label>Search designs<input placeholder="Try Krishna or Lakshmi" id="query" type="search"></label><label>Sort<select id="sort"><option value="">Collection order</option><option value="name">Name A–Z</option></select></label><button id="clear">Reset</button><output id="matches"></output></div>':'';
-  const controls = key==='shop' ? search.replace('</select>',(published.length?'<option value="price">Price, low to high</option>':'')+'</select>') : '';
+  const controls = key==='shop'?`<div class="toolbar"><p>AI concepts are shown for inspiration.</p>
+<label>Search designs<input id="query" type="search" placeholder="Try Krishna or Lakshmi"></label>
+<button id="options">Sort &amp; filter</button><button id="clear">Reset</button><output id="matches"></output>
+<dialog id="filters" aria-labelledby="filter-title"><h2 id="filter-title">Sort &amp; filter</h2>
+<div id="fields"><label>Sort<select id="sort"><option value="">Collection order</option><option value="name">Name A–Z</option>${published.length?'<option value="price">Price, low to high</option>':''}</select></label></div>
+<button id="apply">Show designs</button></dialog></div>`:'';
   await page('/'+key,title,title+' at Sri Sai Arts & Crafts. Browse wooden idol designs and prepare an enquiry.',
-    '<h1>'+title+'</h1>'+controls+'<section data-view="'+key+'" aria-live="polite">Loading collection…</section><noscript><a href="/#samples">Browse the design gallery</a></noscript>',undefined,key==='shop');
+    '<h1>'+title+'</h1>'+controls+'<section data-view="'+key+'" aria-live="polite"><span class="loading">Loading collection…</span></section><noscript><a href="/#samples">Browse the design gallery</a></noscript>',undefined,key==='shop');
 }
-await page('/faq','Frequently asked questions','How to use the design gallery, save favourites and prepare an enquiry.',`
+await page('/collections','Collections','Discover wooden art for your space.',
+  `<section class="guide"><p class="eyebrow">SRI SAI ARTS &amp; CRAFTS</p><h1>Collections</h1>${directory}<a href="/shop">Explore all designs &rarr;</a></section>`);
+for(const [slug,name,copy] of collections){
+  const pieces=published.flatMap((p,i)=>p.collection===name?[`<a href="${pathFor(p)}">${escape(p.name)} &rarr;</a>`]:[]);
+  await page('/collection-'+slug,name,copy,`<section class="guide">
+  <a href="/collections">&larr; Collections</a><h1>${name}</h1><p>${copy}</p>
+  <a class="button" href="/?collection=${slug}#contact">Plan an enquiry</a>
+  ${pieces.length?'<div class="directory">'+pieces.join('')+'</div>':''}</section>
+  ${slug==='idols'?gallery:'<section class="guide"><h2>Explore other collections</h2>'+directory+'</section>'}`);
+}
+await page('/faq' ,'Frequently asked questions','How to use the design gallery, save favourites and prepare an enquiry.',`
 <section class="faq"><p class="eyebrow">HELP &amp; SUPPORT</p><h1>Common questions</h1>
 <details open><summary>Are the illustrations available to buy?</summary><p>Images marked AI concept are design references. Ask for actual photographs, dimensions, wood type, pricing and availability before confirming a purchase.</p></details>
 <details><summary>How can I plan a piece for my home?</summary><p>Measure the width, depth and height available, including any pedestal. Add your preferred size and the occasion to your enquiry.</p></details>

@@ -202,3 +202,74 @@ footer nav{justify-content:flex-start;font-size:13px}
 [data-view] article h2{font-size:16px}
 [data-product] .actions button:not(.enquire){font-size:13px}
 }
+@font-face{font-family:Manrope;src:url(/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Cormorant;src:url(/cormorant.woff2) format("woff2");font-weight:600;font-display:swap}
+body,button,.button,.nav-cta,.actions .enquire,input,textarea,select{font-family:Manrope,Arial,sans-serif}
+h1,h2,h3,figcaption,.brand,.directory a,summary{font-family:Cormorant,Georgia,serif;font-weight:600;letter-spacing:-.025em}
+h1,.hero-copy h1{letter-spacing:-.04em}
+.top{padding-inline:4vw}
+.top nav{gap:1.6vw}
+.hero{position:relative;background:#f0e6d2;border:1px solid #deceba}
+.hero-copy{padding:4vw}
+.hero-copy h1{font-size:clamp(44px,5.65vw,92px)}
+.hero-copy em{color:#81552a}
+.hero-copy .intro{font-size:clamp(16px,1.3vw,20px);line-height:1.8}
+.hero-image{align-self:stretch}
+.hero-image img{height:100%;object-fit:cover}
+.hero-image figcaption{bottom:14px;left:14px}
+.directory{max-width:980px;margin:36px auto;display:grid;grid-template-columns:1fr 1fr;gap:0 6vw}
+.directory a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0;font-size:clamp(24px,2.5vw,42px);line-height:1.2;text-decoration:none;border-top:1px solid #aa875f}
+.directory span{font:20px Manrope;color:#ad8246}
+.directory a:hover{text-decoration:underline;text-decoration-thickness:1px}
+.guide{max-width:940px;margin:auto;padding:28px 0}
+.guide h1,.guide h2{margin:22px 0}
+.guide p{max-width:620px;font-size:18px;margin:20px 0 32px}
+.guide+.guide{margin-top:42px}
+.preferences{margin:14px 0}
+.preferences summary{font-size:22px}
+#result button{margin:6px 8px 0 0}
+.plan{display:inline-block;color:#77471e;margin:6px 0}
+[data-count]:not(:empty){display:inline-grid;place-items:center;font-size:11px;border-radius:20px;min-width:19px;padding:1px 4px;background:var(--ink);color:white}
+.dock{display:none}
+#notice:not(:empty){position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#352117;color:white;z-index:12;padding:12px 20px;box-shadow:0 4px 22px #0003;font-size:14px;white-space:nowrap}
+#filters{padding:32px;background:var(--paper);color:var(--ink);width:min(420px,96vw)}
+#filters h2{font-size:36px}
+#filters button,#options{background:var(--ink);color:white;text-decoration:none}
+#filters button{width:100%;margin-top:12px}
+.toolbar{grid-template-columns:1fr auto auto}
+.toolbar label:first-of-type{grid-column:auto}
+[data-view].empty{display:block;text-align:center;padding:54px 20px;background:#efe5d1;margin:38px auto}
+[data-view].empty p{font:600 30px/1.25 Cormorant,Georgia,serif}
+[data-view=shop]:empty{min-height:270px;background:#eee4d3}
+@media(max-width:1050px){
+body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+.dock{position:fixed;display:grid;grid-template-columns:repeat(5,1fr);gap:0;bottom:0;left:0;right:0;background:#fffdf8;z-index:6;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--line)}
+.dock a{display:grid;justify-items:center;position:relative;gap:4px;font-size:11px;font-weight:700}
+.dock a[aria-current]{background:#f2e9d9;color:#754512}
+.dock span:not(:empty){position:absolute;top:3px;left:54%}
+#notice:not(:empty){bottom:calc(80px + env(safe-area-inset-bottom))}
+html{scroll-padding-bottom:90px}
+}
+@media(max-width:760px){
+.hero-copy{padding:34px 6vw 28px}
+.hero-copy h1{font-size:clamp(32px,9.6vw,66px)}
+.hero-copy .intro{line-height:1.6}
+.hero-image img{height:auto}
+.directory{grid-template-columns:1fr;margin:24px 0 0}
+.directory a{padding:17px 0;font-size:28px}
+.toolbar{grid-template-columns:1fr auto}
+.toolbar label:first-of-type{grid-column:1/-1}
+.toolbar #options{justify-self:start}
+#filters{position:fixed;inset:auto 0 0;width:100%;max-width:100%;margin:0;padding:26px 24px calc(26px + env(safe-area-inset-bottom))}
+.catalog .samples{padding-inline:0}
+}
+@media(prefers-reduced-motion:no-preference){
+@view-transition{navigation:auto}
+dialog[open],.top nav.open{animation:reveal .18s ease-out}
+@keyframes reveal{from{opacity:0;transform:translateY(8px)}}
+}
+.loading{display:block;min-height:230px;padding:20px;background:#efe6d6;color:#533d2b}
+@media(prefers-reduced-motion:no-preference){
+.loading{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{background:#e1d4be}}
+}
