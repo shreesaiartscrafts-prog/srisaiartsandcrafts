@@ -7,7 +7,7 @@ const data = JSON.parse(await readFile('catalogue.json', 'utf8'));
 function escape(value) {
   return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[ch]);
 }
-const groups = ['Divine idols', 'Wooden sculptures', 'Heritage décor'];
+const groups = ['Divine idols', 'Wooden sculptures', 'Heritage d\u00e9cor', 'Traditional carvings'];
 if (!Array.isArray(data.products)) throw Error('products must be an array');
 if (data.whatsapp && !/^[1-9]\d{7,14}$/.test(data.whatsapp)) throw Error('Use an international WhatsApp number, digits only');
 if (data.instagram && !/^[A-Za-z0-9._]{1,30}$/.test(data.instagram)) throw Error('Use the verified Instagram username only');
@@ -18,7 +18,8 @@ if (data.instagram) links.push('<a href="https://www.instagram.com/' + data.inst
 const images = new Set();
 const ids = new Set();
 const cards = [];
-for (const p of data.products) {
+const published = data.products.filter(p => p.publicationStatus === 'published');
+for (const p of published) {
   if (!p.name?.trim() || !p.description?.trim() || !groups.includes(p.collection) ||
       !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.id ?? '') || ids.has(p.id)) throw Error('Check product name, description, collection and unique URL id');
   ids.add(p.id);
@@ -48,6 +49,21 @@ if (base) {
 await rm(out,{recursive:true,force:true});
 await mkdir(out);
 for (const name of ['mark.svg','ganesha-concept.webp','style.css','enquiry.js','_headers',...images]) await copyFile(name,out+'/'+name);
+const navigation = '<a href="/shop.html">Shop</a><a href="/wishlist.html">Wishlist</a><a href="/enquiry-cart.html">Enquiry cart</a>';
+html = html.replace('<a href="#home">Home</a>', navigation);
 await writeFile(out+'/index.html',html);
+const frame = (title, body) => '<!doctype html><html lang="en-IN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+' | Sri Sai Arts &amp; Crafts</title><link rel="stylesheet" href="/style.css"><script src="/shopping.js" defer></script><body><a class="skip" href="#content">Skip to content</a><header class="top"><a class="brand" href="/">Sri Sai Arts &amp; Crafts</a><nav aria-label="Shopping">'+navigation+'</nav></header><main id="content" class="catalog"><h1>'+escape(title)+'</h1>'+body+'</main><footer><a href="/#contact">Contact Sri Sai Arts &amp; Crafts</a></footer></body></html>';
+const pages = {'shop':'Shop wooden art','wishlist':'Your wishlist','enquiry-cart':'Your enquiry cart'};
+for (const [key,title] of Object.entries(pages)) {
+  const search = key === 'shop' ? '<label>Search the catalogue<input id="query" type="search" placeholder="Name, wood or collection"></label>' : '';
+  await writeFile(out+'/'+key+'.html',frame(title,search+'<section data-view="'+key+'" aria-live="polite"></section><noscript>Enable JavaScript to use the catalogue tools.</noscript>'));
+}
+const records = published.map(({id,name,sku,wood,collection,priceINR,photo,alt,availability})=>({id,name,sku,wood,collection,priceINR,photo,alt,availability}));
+await writeFile(out+'/published.json',JSON.stringify({products:records,whatsapp:data.whatsapp}));
+await copyFile('shopping.js',out+'/shopping.js');
+for (const [i,p] of published.entries()) {
+  const controls = '<section data-product="'+p.id+'"></section>';
+  await writeFile(out+'/product-'+p.id+'.html',frame(p.name,cards[i]+controls));
+}
 await writeFile(out+'/404.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found | Sri Sai Arts &amp; Crafts</title><link rel="stylesheet" href="/style.css"><main class="collections"><h1>Page not found</h1><p><a class="button" href="/">Return to Sri Sai Arts &amp; Crafts</a></p></main></html>');
 
