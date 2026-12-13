@@ -51,7 +51,7 @@ button:hover,.button:hover,.nav-cta:hover{background:#70412a}
 .cards article{padding:30px 1vw 0;border-top:1px solid #9e8157;display:flex;flex-direction:column}
 .piece-link{margin-top:auto;color:var(--gold)}
 .about{border-bottom:1px solid var(--line)}
-.craft img{width:100%;aspect-ratio:1.25;object-fit:cover;object-position:50% 85%}
+.craft img{width:100%;height:auto;object-fit:contain;border-radius:16px}
 .craft .story-link{padding-left:0;margin:0}
 .contact{background:#eadcc4;align-items:start}
 .contact .eyebrow{color:var(--bronze)}
@@ -579,4 +579,44 @@ html:has(dialog[open]){overflow:hidden}
   .preview[open]{width:min(94vw,650px);display:grid;grid-template-columns:42% 58%;align-items:center}
   .preview img{grid-column:1;grid-row:1/5;height:80dvh}
   .preview>div,.preview>p,.preview>a,.preview>button{grid-column:2}
+}
+
+/* Craft portrait and enquiry composer */
+.craft{max-width:1260px;margin:auto}
+.craft figure{width:min(100%,390px);justify-self:center}
+.craft figcaption{position:static;background:none;color:#755331;text-align:center;font:13px/1.5 Manrope,sans-serif;padding:10px 0 0}
+#contact{background:#352219;color:var(--paper);align-items:center;grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr);padding:clamp(44px,6vw,92px) max(var(--gutter),calc((100% - 1120px)/2))}
+.invitation .eyebrow,#contact em,.cart-link{color:#efd09b}
+.invitation h2{font-size:clamp(50px,5.7vw,84px)}
+.invitation p:not(.eyebrow){font-size:clamp(16px,1.3vw,19px);line-height:1.65;max-width:365px;color:#f2e6d5;margin:18px 0 0}
+.cart-link:not([hidden]){display:inline-flex;align-items:center;min-height:44px;margin-top:12px}
+#contact .contact-links a{background:var(--gold);color:var(--ink);margin:14px 8px 0 0}
+.composer{background:#fffaf1;color:var(--ink);border-radius:18px;padding:clamp(20px,3vw,38px);min-width:0}
+#contact form,#contact #result{padding:0;background:none}
+.composer label{margin:0 0 16px;font-size:14px;gap:7px}
+.composer textarea,.composer select,.composer input{background:#fffefa;border-color:#c6b499;padding:11px 13px}
+.composer textarea{min-height:98px}
+.composer details{margin:0 0 16px;padding:0;border-block:1px solid var(--line)}
+.composer summary{font:600 14px/1.5 Manrope,sans-serif;letter-spacing:0;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+.composer summary::-webkit-details-marker{display:none}
+.composer summary:after{content:"+";font-size:21px;font-weight:400}
+.composer details[open] summary:after{content:"\2212"}
+.composer .button{width:100%;min-height:50px;font-size:15px}
+.composer .delivery-note,.composer .autosave,#copy-status{font-size:13px;text-align:center;color:#6a513e;margin:10px 0 0}
+.composer .autosave:empty{display:none}
+#enquiry-form:has(.start-over:not([hidden])) .delivery-note{display:none}
+.composer .start-over,#edit-message{background:none;color:var(--ink);text-decoration:underline;padding:6px 10px}
+.composer .start-over:not([hidden]){float:right}
+.composer .autosave:not(:empty){display:flex;align-items:center;margin:0;min-height:44px;text-align:left}
+#contact #result .button{margin:0}
+#contact #result{text-align:center}
+#contact #result label{text-align:left}
+#contact #result button:not(.button){margin:8px 0 0}
+#draft{min-height:166px}
+@media(max-width:760px){
+  #contact{grid-template-columns:1fr;gap:22px;padding-block:34px}
+  .invitation h2{font-size:46px}
+  .invitation .eyebrow{margin-bottom:8px}
+  .invitation p:not(.eyebrow){margin-top:10px;max-width:100%;font-size:15px}
+  .craft figure{max-width:320px}
 }

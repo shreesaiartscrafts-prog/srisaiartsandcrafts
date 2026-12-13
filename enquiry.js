@@ -3,6 +3,19 @@ const draft = document.querySelector('#draft');
 const result = document.querySelector('#result');
 const status = document.querySelector('#copy-status');
 form.hidden = false;
+const cartLink=document.querySelector('.cart-link');
+const cartBadge=document.querySelector('[data-count="cart"]');
+if(cartBadge){
+  const updateLink=()=>{cartLink.hidden=!cartBadge.textContent;};
+  new MutationObserver(updateLink).observe(cartBadge,{childList:true});
+  updateLink();
+}
+document.querySelector('#edit-message').onclick=()=>{
+  result.hidden=true;
+  form.hidden=false;
+  form.elements.details.focus({preventScroll:true});
+  form.scrollIntoView({block:'nearest'});
+};
 const request=new URLSearchParams(location.search);
 const categoryIndex=['idols','sculptures','decor','carvings'].indexOf(request.get('collection'));
 if(categoryIndex>=0)form.elements.category.selectedIndex=categoryIndex;
@@ -73,9 +86,11 @@ form.addEventListener('submit', event => {
       return field.value.trim() && field.labels[0].textContent.trim()+': '+field.value.trim();
     })]
     .filter(Boolean).join('\n');
+  form.hidden=true;
   result.hidden = false;
   status.textContent = 'Ready to copy or share. Nothing has been sent yet.';
-  draft.focus();
+  draft.focus({preventScroll:true});
+  result.scrollIntoView({block:"nearest"});
 });
 document.querySelector('#copy').addEventListener('click', async () => {
   try {

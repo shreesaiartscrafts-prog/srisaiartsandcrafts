@@ -39,7 +39,7 @@ for (const p of published) {
 }
 let html = await readFile('template.html','utf8');
 html = html.replace('<!-- PRODUCTS -->',cards.length ? '<h2 class="pieces-title">Explore the pieces</h2><div class="cards pieces">'+cards.join('')+'</div>' : '')
-  .replace('<!-- CONTACT -->',links.length ? '<div class="contact-links">'+links.join('')+'</div>' : '<p>You can copy your request or share it using your device. Direct messaging is coming soon.</p>')
+  .replace('<!-- CONTACT -->',links.length ? '<div class="contact-links">'+links.join('')+'</div>' : '')
   .replace('<!-- STATUS -->',cards.length ? 'EXPLORE THE CATALOGUE' : 'FIRST COLLECTION COMING SOON');
 const origin = new URL(process.env.SITE_URL || 'https://srisaiartsandcrafts.pages.dev').origin;
 html = html.replace('<!-- URL -->','<link rel="canonical" href="'+origin+'/"><meta property="og:url" content="'+origin+'/"><meta property="og:image" content="'+origin+'/ganesha-concept.webp">');
@@ -87,7 +87,7 @@ html = html.replace(/<header.*?<\/header>/s,nav).replace('</head>',script+'</hea
   .replace('<!-- GALLERY -->',gallery.replace('</section>','<a class="full-gallery" href="/shop">Explore all designs &rarr;</a></section>'))
   .replace(/<section class="collections".*?<\/section>/s,`<section class="collections" id="collection"><p class="eyebrow">COLLECTIONS</p><h2>Find your piece</h2>${directoryFor()}</section>`)
   .replace('<option>General enquiry</option>','<option>Traditional carvings</option><option>General enquiry</option>')
-  .replace('<button class="button">Prepare message',`<details class="preferences"><summary>Size &amp; design preferences</summary><label>Preferred size<input name="size" placeholder="Include units and available space" maxlength="120"></label><label>Wood or finish<input name="finish" maxlength="120"></label><label>Occasion or timing<input name="occasion" maxlength="120"></label></details><button class="button">Prepare message`)
+  .replace('<button class="button">Prepare message',`<details class="preferences"><summary>Add details (optional)</summary><label>Your name<input name="customer" autocomplete="given-name" maxlength="100"></label><label>Preferred size<input name="size" placeholder="Include units and available space" maxlength="120"></label><label>Wood or finish<input name="finish" maxlength="120"></label><label>Occasion or timing<input name="occasion" maxlength="120"></label></details><button class="button">Preview message &rarr;`)
   .replace('href="#collection">Explore our collections','href="/shop">Explore designs')
   .replace('FIRST COLLECTION COMING SOON','DESIGN PREVIEW');
 html=html.replace(/<footer>.*?<\/footer>/s,footer);
