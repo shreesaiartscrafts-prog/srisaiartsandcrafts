@@ -81,12 +81,71 @@ function setupFilters(){
     filters.set('priceINR',limit);
   }
 }
-const aliases={ganesha:'ganesh vinayaka vinayak ganapati ganapathi pillayar',shiva:'siva mahadev shiv',krishna:'krishnan kanha',lakshmi:'laxmi lakshmy',saraswati:'saraswathi sarasvati',venkateswara:'balaji venkateshwara tirupati',hanuman:'anjaneya hanumanji'};
+const queryInput=document.querySelector('#query');
+const sorter=document.querySelector('#sort');
+const aliases={
+ ganesha:'ganesh vinayaka vinayak ganapati ganapathi ganpati pillayar गणेश गणपति గణేశుడు వినాయకుడు விநாயகர்',
+ shiva:'siva mahadev shiv shankar शिव महादेव శివుడు சிவன்',
+ krishna:'krishnan kanha kanhaiya krishn कृष्ण कान्हा కృష్ణుడు கிருஷ்ணர்',
+ lakshmi:'laxmi lakshmy mahalakshmi lakshmidevi लक्ष्मी లక్ష్మి லட்சுமி',
+ saraswati:'saraswathi sarasvati sarasvathi सरस्वती సరస్వతి சரஸ்வதி',
+ venkateswara:'balaji venkateshwara tirupati srinivasa venkateswara swamy बालाजी వెంకటేశ్వర స్వామి வெங்கடேச பெருமாள்',
+ hanuman:'anjaneya hanumanji hanumantha bajrangbali हनुमान హనుమాన్ ஆஞ்சநேயர்',
+ durga:'durgadevi दुर्गा దుర్గ దుర్గాదేవి துர்கை',
+ rama:'ram ramachandra ramudu राम రాముడు ராமர்',
+ murugan:'karthikeya kartikeya skanda subramanya मुरुगन సుబ్రహ్మణ్య முருகன்',
+ vishnu:'visnu narayana विष्णु విష్ణు விஷ்ணு'
+};
+function normalize(value){
+ return String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim();
+}
+const searchIndex=new Map();
+function indexDesign(item){
+ const name=normalize(item.name);
+ const names=[name,...(aliases[name]||'').split(' ')].filter(Boolean);
+ const text=normalize([name,item.wood,item.collection,item.sku,item.availability,item.dimensions,...(item.tags||[]),
+  item.concept?'wood wooden idol idols god deity carving sculpture statue murti vigraha sample design':''].join(' '));
+ return {names,text};
+}
+// Accept one insertion, deletion, replacement or transposition.
+function closeName(term,name){
+ if(term.length<4 || !/^[a-z]+$/.test(term) || Math.abs(term.length-name.length)>1)return false;
+ let i=0;
+ while(i<term.length && term[i]===name[i])i++;
+ if(term.length!==name.length)return term.length>name.length?
+   term.slice(i+1)===name.slice(i):term.slice(i)===name.slice(i+1);
+ return term.slice(i+1)===name.slice(i+1) ||
+  (term[i]===name[i+1] && term[i+1]===name[i] && term.slice(i+2)===name.slice(i+2));
+}
+function relevance(item,terms){
+ const {names,text}=searchIndex.get(item);
+ let score=0;
+ for(const term of terms){
+   if(names.includes(term))continue;
+   if(names.some(n=>n.startsWith(term)))score+=1;
+   else if((term.length>=3 || /[0-9]/.test(term)) && text.includes(term))score+=2;
+   else if(names.some(n=>closeName(term,n)))score+=1000;
+   else return Infinity;
+ }
+ return score;
+}
+function sortDesigns(items,sort,scores){
+ if(sort==='name'||sort==='reverse')items.sort((a,b)=>(sort==='name'?1:-1)*a.name.localeCompare(b.name,'en-IN',{numeric:true}));
+ else if(sort==='saved')items.sort((a,b)=>Number(!!wishlist[b.id])-Number(!!wishlist[a.id]));
+ else if(sort==='price'||sort==='high')items.sort((a,b)=>{
+   if(a.priceINR==null||b.priceINR==null)return Number(a.priceINR==null)-Number(b.priceINR==null);
+   return (sort==='price'?1:-1)*(a.priceINR-b.priceINR);
+ });
+ else items.sort((a,b)=>scores.get(a)-scores.get(b));
+}
 function render() {
   document.querySelector('.journey')?.remove();
   container.classList.remove('empty');
   container.replaceChildren();
-  const query=document.querySelector('#query')?.value.trim().toLowerCase()||'';
+  const query=queryInput?.value.trim()||'';
+  const terms=normalize(query).split(' ').filter(Boolean);
+  const useful=terms.filter(t=>!['sri','shri','shree','lord','goddess'].includes(t));
+  const scores=new Map();
   const items=catalogue.products.filter(p=>{
     if(container.dataset.product)return container.dataset.product===p.id;
     if(view==='wishlist')return wishlist[p.id]===true;
@@ -97,27 +156,34 @@ function render() {
         if(p.priceINR==null || p.priceINR>control.valueAsNumber)return false;
       }else if(p[key]!==control.value)return false;
     }
-    const searchable=[p.name,aliases[p.name.toLowerCase()],p.wood,p.collection,p.sku,p.availability,p.dimensions,...(p.tags||[])].join(' ').toLowerCase();
-    return query.split(/\s+/).every(term=>searchable.includes(term));
+    if(view!=='shop')return true;
+    const score=relevance(p,useful.length?useful:terms);
+    scores.set(p,score);
+    return Number.isFinite(score);
   });
-  const sort=document.querySelector('#sort')?.value;
-  if(sort==='name')items.sort((a,b)=>a.name.localeCompare(b.name));
-  if(sort==='price')items.sort((a,b)=>(a.priceINR??Infinity)-(b.priceINR??Infinity));
+  const sort=sorter?.value;
+  const precise=items.filter(p=>scores.get(p)<1000);
+  const approximate=view==='shop' && items.length>0 && !precise.length;
+  if(precise.length)items.splice(0,items.length,...precise);
+  if(view==='shop')sortDesigns(items,sort,scores);
   if(view==='shop'){
     const state=new URLSearchParams();
     if(query)state.set('q',query);
     if(sort)state.set('sort',sort);
     for(const [key,control] of filters)if(control.value)state.set(key,control.value);
     const suffix=state.size?'?'+state:'';
-    if(location.search!==suffix)history.replaceState(null,'',location.pathname+suffix+location.hash);
+    if(location.search!==suffix){
+      try{history.replaceState(null,'',location.pathname+suffix+location.hash);}catch{}
+    }
     const total=items.length+(items.length===1?' design':' designs');
-    const sorted=sort==='name'?'Name A-Z':sort==='price'?'Price, low to high':'';
-    document.querySelector('#matches').textContent=[total,sorted].filter(Boolean).join(' / ');
+    document.querySelector('#matches').textContent=approximate?(items.length===1?'Closest match':total+' (similar names)'):total;
+    sorter.options[0].textContent=query?'Best match':'Featured';
     document.querySelector('#apply').textContent=items.length?'Show '+total:'Edit search';
-    document.querySelector('#clear').disabled=!state.size;
-    const caption=filters.size?'Sort & filter':'Sort by';
-    document.querySelector('#options').lastChild.textContent=caption;
-    document.querySelector('#filter-title').textContent=caption;
+    document.querySelector('#clear').hidden=!state.size;
+    const options=document.querySelector('#options');
+    options.hidden=!filters.size;
+    const active=[...filters.values()].filter(f=>f.value).length;
+    options.lastChild.textContent=active?'Filters ('+active+')':'Filters';
   }
   if(!items.length) {
     container.classList.add('empty');
@@ -131,8 +197,22 @@ function render() {
       else link(container,'Plan a custom piece','/#contact').className='alternative';
       return;
     }
-    node(container,'p',view==='wishlist'?'Select the heart on a design to save it here.':'No matches. Try another name or browse all designs.');
+    node(container,'p',view==='wishlist'?'Select the heart on a design to save it here.':'No matching designs');
     if(view==='shop'){
+      if(query && catalogue.products.length){
+        const alternatives=node(container,'div');
+        alternatives.className='try-designs';
+        node(alternatives,'span','Try');
+        for(const item of catalogue.products.slice(0,3)){
+          button(alternatives,item.name,()=>{
+            for(const field of filters.values())field.value='';
+            queryInput.value=item.name;
+            render();
+            queryInput.focus();
+            queryInput.select();
+          });
+        }
+      }
       button(container,'Show all designs',resetSearch);
       link(container,'Describe a custom piece','/#contact').className='alternative';
     }
@@ -247,8 +327,10 @@ function render() {
         const wasSaved=Boolean(wishlist[p.id]);
         wishlist[p.id]=!wasSaved;
         const remove=view==='wishlist';
-        save(remove);
-        if(!remove)updateHeart();
+        const reorder=sorter?.value==='saved';
+        save(remove||reorder);
+        if(reorder)document.getElementById('save-'+p.id)?.focus({preventScroll:true});
+        else if(!remove)updateHeart();
         notifyUser(wasSaved?p.name+' removed from Saved':p.name+' saved',remove?()=>{
           wishlist[p.id]=true;save();
         }:undefined);
@@ -400,8 +482,10 @@ async function start(){
   try{const response=await fetch('/published.json');if(!response.ok)throw Error();catalogue=await response.json();setupFilters();
     if(view==='shop'){
       const state=new URLSearchParams(location.search);
-      document.querySelector('#query').value=state.get('q')||'';
-      document.querySelector('#sort').value=state.get('sort')||'';
+      for(const p of catalogue.products)searchIndex.set(p,indexDesign(p));
+      if(!queryInput.value)queryInput.value=(state.get('q')||'').slice(0,100);
+      sorter.value=state.get('sort')||'';
+      if(sorter.selectedIndex<0)sorter.selectedIndex=0;
       for(const [key,control] of filters)control.value=state.get(key)||'';
     }
     render();recentDesigns();document.querySelector('#query')?.addEventListener('input',render);}
@@ -568,6 +652,19 @@ if(filterPanel){
     filterPanel.close();
     if(container.classList.contains('empty'))document.querySelector('#query').focus();
   };
+  document.querySelector('#reset-filters').onclick=()=>{
+    for(const field of filters.values())field.value='';
+    render();
+  };
+  queryInput.onkeydown=event=>{
+    if(event.isComposing || !catalogue)return;
+    if(event.key==='Enter'){event.preventDefault();queryInput.blur();}
+    if(event.key==='Escape' && queryInput.value){event.preventDefault();queryInput.value='';render();}
+  };
+  document.querySelector('.dock a[href="/shop#query"]')?.addEventListener('click',()=>{
+    queryInput.focus();
+    queryInput.select();
+  });
   function focusSearch(){
     if(location.hash==='#query')document.querySelector('#query').focus();
   }

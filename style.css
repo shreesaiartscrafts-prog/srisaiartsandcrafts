@@ -718,3 +718,36 @@ html:has(dialog[open]){overflow:hidden}
 }
 @media(min-width:1051px){#links [data-count]:not(:empty){margin-left:5px}}
 .toolbar #clear:disabled{color:#746456;cursor:default;opacity:.85}
+/* Catalogue search */
+.discovery.toolbar{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding-block:10px 0;border:0}
+.discovery.toolbar:has(#options:not([hidden])){grid-template-columns:minmax(0,1fr) auto auto}
+.discovery.toolbar p{max-width:68ch;font-size:14px;margin-bottom:6px}
+.discovery.toolbar [hidden]{display:none!important}
+.discovery .search-wrap{min-width:0}
+.discovery.toolbar #query{border-color:#c9b499;border-radius:12px;background-color:#fffdf7}
+.discovery.toolbar #query:focus{border-color:#83581f}
+.discovery .sort-wrap{position:relative}
+.discovery .sort-wrap:after{content:"";position:absolute;right:16px;top:17px;width:7px;height:7px;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+.discovery #sort{appearance:none;cursor:pointer;padding:0 38px 0 15px;background:#f5ebd8;border-radius:12px;border-color:#cbb799;font-size:14px;font-weight:600;min-width:144px}
+.discovery .result-line{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-bottom:1px solid var(--line)}
+.discovery.toolbar #clear{height:44px;padding:0 4px;font-size:13px;color:#74451e}
+.discovery #reset-filters{background:transparent;color:var(--ink)}
+.discovery #fields label{margin-top:18px}
+@media(max-width:640px){
+  .discovery.toolbar,.discovery.toolbar:has(#options:not([hidden])){grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .discovery.toolbar p{font-size:13px;margin:0 0 4px}
+  .discovery .search-wrap{grid-column:1/-1}
+  .discovery .sort-wrap{grid-column:2;grid-row:3}
+  .discovery.toolbar #sort{min-width:0;max-width:45vw;font-size:13px;height:44px;padding:0 30px 0 12px}
+  .discovery .result-line{grid-column:1;grid-row:3;gap:4px;border:none}
+  .discovery.toolbar #matches{font-size:13px}
+  .discovery.toolbar #clear{font-size:12px;gap:3px}
+  .discovery.toolbar #clear svg{display:none}
+  .discovery:has(#options:not([hidden])) .result-line{grid-row:4;grid-column:1/-1}
+  .discovery #options{grid-row:3;grid-column:1}
+}
+.try-designs{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:0 auto 22px}
+.try-designs button{background:#fffaf0;color:var(--ink);border:1px solid #bb9e73;border-radius:24px;padding:8px 14px}
+.try-designs button:hover{background:#f6e4c4}
+.discovery.toolbar #query{padding-right:12px}
+@media(max-width:360px){.discovery.toolbar #query{font-size:16px}.discovery #query::placeholder{font-size:14px}}

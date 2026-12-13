@@ -124,14 +124,18 @@ for(const [i,item] of concepts.entries()){
 for(const [i,p] of published.entries()) await page(pathFor(p),p.name,p.description,
   '<h1>'+escape(p.name)+'</h1>'+cards[i]+'<section data-product="'+p.id+'"></section>',p.photo||undefined);
 for(const [key,title] of Object.entries({shop:'Shop designs',wishlist:'Saved designs','enquiry-cart':'Your enquiry cart'})){
-  const controls = key==='shop'?`<div class="toolbar"><p>Sample designs are digital illustrations. Add designs to your cart to ask about prices and availability.</p>
-<label>Search designs<input id="query" type="search" placeholder="Try Krishna or Lakshmi"></label>
-<button id="options">Sort &amp; filter</button><button id="clear">Reset</button><output id="matches"></output>
-<dialog id="filters" aria-labelledby="filter-title"><h2 id="filter-title">Sort &amp; filter</h2>
-<div id="fields"><label>Sort by<select id="sort"><option value="">Featured</option><option value="name">Name A–Z</option>${published.length?'<option value="price">Price, low to high</option>':''}</select></label></div>
-<button id="apply">Show designs</button></dialog></div>`:'';
+  const controls = key==='shop'?`<div class="toolbar discovery" role="search" aria-label="Shop designs">
+<p>Digital sample designs. Add pieces to your cart to ask about price and availability.</p>
+<div class="search-wrap"><input id="query" type="search" aria-label="Search designs" placeholder="Search by name or collection" maxlength="100" enterkeyhint="search" autocomplete="off" spellcheck="false" aria-controls="design-list"></div>
+<div class="sort-wrap"><select id="sort" aria-label="Sort designs">
+<option value="">Featured</option><option value="name">Name A–Z</option><option value="reverse">Name Z–A</option><option value="saved">Saved first</option>
+${published.some(p=>p.priceINR!=null)?'<option value="price">Price: low to high</option><option value="high">Price: high to low</option>':''}</select></div>
+<button id="options" hidden>Filters</button>
+<div class="result-line"><output id="matches" for="query sort"></output><button id="clear" hidden>Reset</button></div>
+<dialog id="filters" aria-labelledby="filter-title"><h2 id="filter-title">Filter designs</h2>
+<div id="fields"></div><button id="apply">Show designs</button><button id="reset-filters">Clear filters</button></dialog></div>`:'';
   await page('/'+key,title,title+' at Sri Sai Arts & Crafts. Browse wooden idol designs and prepare an enquiry.',
-    '<h1>'+title+'</h1>'+controls+'<section data-view="'+key+'" aria-live="polite"><span class="loading">'+(key==='shop'?'Loading designs…':key==='wishlist'?'Loading saved designs…':'Loading cart…')+'</span></section><noscript><a href="/#samples">Browse the design gallery</a></noscript>',undefined,key==='shop');
+    '<h1>'+title+'</h1>'+controls+'<section id="design-list" data-view="'+key+'" aria-live="polite"><span class="loading">'+(key==='shop'?'Loading designs…':key==='wishlist'?'Loading saved designs…':'Loading cart…')+'</span></section><noscript><a href="/#samples">Browse the design gallery</a></noscript>',undefined,key==='shop');
 }
 await page('/collections','Collections','Discover wooden art for your space.',
   `<section class="collection-cover"><figure><img src="/Krishna.webp" alt="Illustrated wooden Krishna"><figcaption>Krishna &middot; Sample design</figcaption></figure><div><p class="eyebrow">SRI SAI ARTS &amp; CRAFTS</p><h1>Collections</h1>${directoryFor()}<a href="/shop">Explore all designs &rarr;</a></div></section>`);
