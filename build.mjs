@@ -66,11 +66,11 @@ const icons = [
   'M3 10L12 3L21 10V21H15V14H9V21H3Z',
   'M4 9H20V21H4ZM3 9L5 3H19L21 9M9 21V14H15V21',
   'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',
-  'M12 21L4 13C-3 5 7 0 12 7C17 0 27 5 20 13Z',
-  'M4 7H20L21 21H3ZM8 9V6A4 4 0 0 1 16 6V9'
+  'M12 21C9.6 19 2 14 2 8.5C2 3.1 8.3 1 12 5.8C15.7 1 22 3.1 22 8.5C22 14 14.4 19 12 21Z',
+  'M5.8 7H18.2Q19.4 7 19.5 8.3L20.5 19Q20.6 21 18.5 21H5.5Q3.4 21 3.5 19L4.5 8.3Q4.6 7 5.8 7ZM8.5 9V6A3.5 3.5 0 0 1 15.5 6V9'
 ];
 const dock = [['/','Home'],['/shop','Shop'],['/shop#query','Search'],['/wishlist','Saved','saved'],['/enquiry-cart','Cart','cart']]
-  .map(([href,label,key],i)=>`<a href="${href}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${icons[i]}"/></svg>${label}${key?`<span data-count="${key}"></span>`:''}</a>`).join('');
+  .map(([href,label,key],i)=>`<a href="${href}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[i]}"/></svg>${label}${key?`<span data-count="${key}"></span>`:''}</a>`).join('');
 const nav = `<header class="top">
 <a class="brand" href="/"><img src="/mark.svg" width="44" height="44" alt=""><span>Sri Sai Arts &amp; Crafts<small>WOODEN IDOLS &amp; SCULPTURES</small></span></a>
 <button id="toggle" aria-expanded="false" aria-controls="links">Menu</button>

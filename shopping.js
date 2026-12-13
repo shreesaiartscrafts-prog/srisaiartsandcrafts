@@ -6,6 +6,20 @@ function node(parent,tag,text) {
   parent.append(el);
   return el;
 }
+function icon(name){
+  const paths={
+    expand:'M4 9V5Q4 4 5 4H9M15 4H19Q20 4 20 5V9M20 15V19Q20 20 19 20H15M9 20H5Q4 20 4 19V15',
+    check:'M4 12L9.5 17.5L20 6.5',
+    filters:'M3 7H7M11 7H21M3 17H13M17 17H21M11 7a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0',
+    reset:'M3 4V10H9M3 10A9 9 0 1 1 5 18'
+  };
+  const svg=document.querySelector('.dock a[href="/'+(name==='heart'?'wishlist':'enquiry-cart')+'"] svg').cloneNode(true);
+  if(paths[name])svg.querySelector('path').setAttribute('d',paths[name]);
+  svg.setAttribute('stroke-linecap','round');
+  return svg;
+}
+document.querySelector('#options')?.prepend(icon('filters'));
+document.querySelector('#clear')?.prepend(icon('reset'));
 function read(key) {
   try {return JSON.parse(localStorage.getItem(key))||{};} catch {return {};}
 }
@@ -28,13 +42,13 @@ function sync(){
 }
 window.addEventListener('pageshow',event=>{if(event.persisted){sync();if(catalogue)recentDesigns();}});
 window.addEventListener('storage',sync);
-function save() {
+function save(redraw=true) {
   counts();
   try {
     localStorage.setItem('srisai-wishlist',JSON.stringify(wishlist));
     localStorage.setItem('srisai-cart',JSON.stringify(cart));
   } catch { document.querySelector('#storage-warning') || Object.assign(node(container.parentNode,'p','Storage unavailable. Selections last for this page only.'),{id:'storage-warning'}); }
-  render();
+  if(redraw)render();
 }
 function button(parent,label,action) {
   const control=node(parent,'button',label);
@@ -195,7 +209,16 @@ function render() {
 
     }else{
       if(view==='shop' && p.photo){
-        button(row,'Quick view',()=>preview(p,url)).className='quick';
+        const info=node(row,'div');
+        info.className='card-info';
+        const text=node(info,'div');
+        text.append(row.querySelector('h2'),row.querySelector('p'));
+        const quick=button(info,'',()=>preview(p,url));
+        quick.className='quick';
+        quick.title='Quick view';
+        quick.setAttribute('aria-label','Quick view: '+p.name);
+        quick.setAttribute('aria-haspopup','dialog');
+        quick.append(icon('expand'));
       }
       const actions=node(row,'div');
       actions.className='actions';
@@ -207,27 +230,52 @@ function render() {
           } catch(error){ if(error.name!=='AbortError') node(row,'p',url); }
         });
       }
-      const saved=wishlist[p.id];
-      const favourite=button(actions,saved?'Remove from wishlist':'Save to wishlist',()=>{
-        wishlist[p.id]=!saved;
-        notifyUser(saved?'Removed from wishlist':'Saved to wishlist');
-        save();
-        document.getElementById('save-'+p.id)?.focus({preventScroll:true});
+      const favourite=button(actions,'',()=>{
+        const wasSaved=Boolean(wishlist[p.id]);
+        wishlist[p.id]=!wasSaved;
+        const remove=view==='wishlist';
+        save(remove);
+        if(!remove)updateHeart();
+        notifyUser(wasSaved?'Removed from wishlist':'Saved to wishlist',remove?()=>{
+          wishlist[p.id]=true;save();
+        }:undefined);
       });
       favourite.id='save-'+p.id;
       favourite.className='favourite';
-      favourite.setAttribute('aria-pressed',String(Boolean(saved)));
-      if(!container.dataset.product){
-        favourite.title=favourite.textContent;
-        favourite.setAttribute('aria-label',favourite.textContent+' '+p.name);
-        favourite.textContent=saved?'\u2665':'\u2661';
+      function updateHeart(){
+        const saved=Boolean(wishlist[p.id]);
+        const label=saved?'Remove from wishlist':'Save to wishlist';
+        favourite.setAttribute('aria-pressed',String(saved));
+        if(container.dataset.product)favourite.textContent=label;
+        else{
+          favourite.title=label;
+          favourite.setAttribute('aria-label',label+' '+p.name);
+          if(!favourite.firstChild)favourite.append(icon('heart'));
+        }
       }
-      if(cart[p.id]) link(actions,'View enquiry cart','/enquiry-cart').className='enquire';
-      else button(actions,'Add to enquiry cart',()=>{
-        cart[p.id]=1;save();
-        document.getElementById('save-'+p.id)?.parentNode.querySelector('.enquire')?.focus({preventScroll:true});
-        notifyUser(p.name+' added to enquiry cart');
-      }).className='enquire';
+      updateHeart();
+      function cartControl(){
+        const added=Boolean(cart[p.id]);
+        const label=added?'View enquiry cart':'Add to enquiry cart';
+        const control=added?link(actions,label,'/enquiry-cart'):button(actions,label,()=>{
+          cart[p.id]=1;
+          save(view!=='shop');
+          if(view==='shop'){control.remove();cartControl();}
+          document.getElementById('save-'+p.id)?.parentNode.querySelector('.enquire')?.focus({preventScroll:true});
+          notifyUser(p.name+' added to enquiry cart');
+        });
+        control.className='enquire';
+        if(!container.dataset.product){
+          const short=node(control,'span',added?'View cart':'Add to cart');
+          short.className='compact-label';
+          const full=node(control,'span',label);
+          full.className='full-label';
+          control.firstChild.remove();
+          control.prepend(icon(added?'check':'bag'));
+          node(control,'span',' for '+p.name).className='control-context';
+        }
+      }
+      cartControl();
     }
   }
   if(view==='enquiry-cart'){
