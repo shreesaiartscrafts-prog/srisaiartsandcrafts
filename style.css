@@ -465,59 +465,10 @@ html:has(dialog[open]){overflow:hidden}
   [data-view=shop] article .quick{margin-block:0}
 }
 
-/* Enquiry workspace */
-.catalog:has([data-view=enquiry-cart]){max-width:1280px}
-.catalog:has([data-view=enquiry-cart]) h1{font-size:clamp(34px,5vw,64px)}
-.catalog:has([data-view=enquiry-cart]) .journey{max-width:none;margin:14px 0 20px;font-size:14px}
-.catalog:has([data-view=enquiry-cart]) .journey a:first-child:before{content:"\2190";margin-right:8px}
-[data-view=enquiry-cart]:not(.empty){max-width:none;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(365px,1fr);gap:3vw;align-items:start;margin:0}
-.selection{min-width:0}
-.selection>button{background:none;color:#71391e;text-decoration:underline;display:block;margin-left:auto;padding:8px}
-[data-view=enquiry-cart] .selection article{grid-template-columns:108px minmax(0,1fr) auto;gap:6px 14px}
-.selection article .remove{font-size:13px}
-[data-view=enquiry-cart] .selection h2{font-size:clamp(23px,2.2vw,32px)}
-#review{border:1px solid #d8c3a2;border-top:3px solid #ad8047;border-radius:16px;padding:clamp(16px,2vw,28px);background:#fffaf0;min-width:0;scroll-margin-top:12px}
-#review h2{font-size:34px;margin:6px 0 18px}
-.piece-count{font-size:12px;color:#795225;font-weight:700;text-transform:uppercase;letter-spacing:.12em}
-#review label{margin:12px 0;gap:6px}
-#review textarea{margin:0;min-height:78px;height:78px;padding:10px 12px;line-height:1.5}
-#review textarea[readonly]{height:144px;background:#f6efdf;border:1px solid #d9c7aa;font-size:14px}
-#review fieldset{padding:0;margin:18px 0;display:flex;gap:8px;flex-wrap:wrap;min-width:0;border:0}
-#review legend{font-weight:600;font-size:14px;margin-bottom:8px;padding:0}
-#review fieldset label{flex:1 1 42%;display:flex;align-items:center;gap:7px;margin:0;border:1px solid #cfbea4;padding:8px 10px;border-radius:22px;cursor:pointer;font-size:13px;min-height:42px;background:#fffdfa}
-#review fieldset label:has(:checked){background:#efe0c7;border-color:#9c733d}
-#review fieldset input{margin:0;width:16px;height:16px;accent-color:var(--ink);cursor:pointer}
-#review .send-actions{display:flex;gap:10px;flex-wrap:wrap}
-#review button{margin:0;flex:1 1 130px;padding-inline:8px}
-#review button+button{background:none;border:1px solid #957442;color:var(--ink)}
-#review p,.copy-feedback:not(:empty){font-size:13px;color:#65503b;margin:12px 0 0}
-.copy-feedback:not(:empty){margin:0 0 12px;color:#245135;font-weight:700}
 [data-view=enquiry-cart].empty{background:#fffaf1;border:1px solid var(--line);border-radius:18px}
 .empty img{margin:0 auto 18px}
 .empty h2{font-size:clamp(28px,4vw,46px)}
 .empty>div{max-width:450px;margin:16px auto 22px}
-@media(min-width:901px){
-  .catalog:has([data-view=enquiry-cart]) .journey .button{display:none}
-  .selection{position:sticky;top:108px}
-  .selection:has(article:nth-child(3)){position:static}
-}
-@media(max-width:900px){
-  [data-view=enquiry-cart]:not(.empty){grid-template-columns:minmax(0,1fr);gap:12px}
-  .catalog:has([data-view=enquiry-cart]){max-width:690px;padding-top:24px}
-}
-@media(max-width:640px){
-  [data-view=enquiry-cart] .selection article{grid-template-columns:32% minmax(0,1fr);gap:4px 12px;margin-bottom:10px}
-  [data-view=enquiry-cart] .selection article>a:first-child{align-self:center}
-  [data-view=enquiry-cart] .selection article .quantity{grid-row:3}
-  [data-view=enquiry-cart] .selection article .remove{grid-row:4;grid-column:2;justify-self:start}
-  [data-view=enquiry-cart] .selection article>a:first-child{grid-row:1/5}
-  .catalog:has([data-view=enquiry-cart]) .journey .button{font-size:13px;padding:12px}
-}
-@media(max-width:360px){
-  .catalog:has([data-view=enquiry-cart]) .journey{font-size:12px;gap:4px}
-  #review fieldset label{padding-inline:6px;font-size:12px}
-}
-
 /* Storefront and artwork navigation */
 .hero{grid-template-columns:56% 44%;overflow:hidden;border-radius:18px;background:linear-gradient(125deg,#f9f0dd,#ebdcc0)}
 .hero-copy{padding:3.6vw}
@@ -683,3 +634,89 @@ html:has(dialog[open]){overflow:hidden}
   [data-view=shop] article .actions .enquire{font-size:12px}
 }
 .control-context{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Enquiry cart */
+.catalog:has([data-view=enquiry-cart]){max-width:1260px;padding-block:clamp(24px,4vw,64px)}
+.catalog:has([data-view=enquiry-cart]) h1{font-size:clamp(36px,4.6vw,64px)}
+.catalog:has([data-view=enquiry-cart]) .journey{max-width:none;margin:4px 0 22px;font-size:14px}
+.catalog:has([data-view=enquiry-cart]) .journey a{text-decoration:none;color:#704a24}
+.catalog:has([data-view=enquiry-cart]) .journey a:hover{text-decoration:underline}
+.catalog:has([data-view=enquiry-cart]) .journey a:first-child:before{content:"\2190";margin-right:8px}
+.journey .review-link:after{content:"\2193";margin-left:6px}
+[data-view=enquiry-cart]:not(.empty){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr);align-items:start;gap:clamp(24px,4vw,64px);max-width:none;margin:0}
+.selection{min-width:0}
+.piece-count{font-size:12px;letter-spacing:.13em;font-weight:700;text-transform:uppercase;color:#795225;padding-bottom:14px;border-bottom:1px solid #cfbfa3}
+[data-view=enquiry-cart] .selection article{
+  grid-template-columns:clamp(96px,10vw,132px) minmax(0,1fr) 44px;
+  grid-template-rows:auto auto 1fr;gap:4px clamp(12px,1.6vw,24px);
+  margin:0;padding:22px 0;box-shadow:none;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0
+}
+.selection article>a:first-child{align-self:start}
+[data-view=enquiry-cart] .selection h2{font-size:clamp(24px,2.4vw,34px);grid-row:1;line-height:1.15}
+[data-view=enquiry-cart] .selection article p{grid-row:2;font-size:13px;color:#765942}
+[data-view=enquiry-cart] .selection article .quantity{grid-row:3;align-self:end;border-radius:32px;background:#fffcf6;border-color:#d6c4a9;margin-top:12px}
+.selection article .quantity button{border-radius:50%}
+.selection article .quantity input{font:600 16px Manrope,sans-serif}
+[data-view=enquiry-cart] .selection article .remove{grid-column:3;grid-row:1/4;width:44px;align-self:start;display:grid;place-items:center;color:#725747;border-radius:50%}
+.selection .remove svg{width:20px;height:20px}
+[data-view=enquiry-cart] .selection article .remove:hover{background:#f6e5d9;color:#942e31}
+.selection>button{display:block;margin:6px 0 0 auto;padding:8px 0;background:none;color:#704a24;text-decoration:underline;text-underline-offset:5px;font-size:13px}
+#review{min-width:0;background:#fffcf6;border:1px solid #dfd1bb;border-radius:20px;padding:clamp(20px,2.5vw,36px);box-shadow:0 10px 38px #4b250608;scroll-margin-top:12px}
+#review h2{font-size:clamp(30px,3vw,40px);margin-bottom:22px}
+#review label,#review legend,#review summary{font:600 14px/1.5 Manrope,sans-serif;letter-spacing:0}
+#review textarea{height:86px;min-height:78px;margin:4px 0 0;background:#fffefa;border-color:#cdbda6;box-shadow:none}
+#review fieldset{border:0;padding:0;margin:20px 0;display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+#review legend{padding:0;margin-bottom:10px}
+#review fieldset label{position:relative;display:flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;border:1px solid #d6c9b7;border-radius:24px;margin:0;cursor:pointer;font-size:13px}
+#review fieldset input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer;margin:0}
+#review fieldset svg{width:16px;height:16px;stroke-width:2.3}
+#review fieldset label:not(:has(:checked)) svg{display:none}
+#review fieldset label:not(:has(:checked)):before{content:"+";width:16px;text-align:center;font-size:18px;font-weight:400}
+#review fieldset label:has(:checked){background:#eee0c6;color:#513414;border-color:#ba9257}
+#review fieldset label:focus-within{outline:2px solid #855926;outline-offset:2px}
+#review details{padding:0;margin:0 0 20px;border-block:1px solid var(--line)}
+#review summary{display:flex;align-items:center;justify-content:space-between;min-height:50px}
+#review summary::-webkit-details-marker{display:none}
+#review summary:after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:6px}
+#review details[open] summary:after{transform:rotate(225deg)}
+#review textarea[readonly]{height:152px;font-size:14px;margin:0 0 14px}
+#review .send-actions{display:flex;flex-wrap:wrap;gap:10px}
+#review button{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;flex:1 1 145px;padding:14px 6px;border-radius:11px}
+#review button svg{width:18px;height:18px}
+#review button+button{background:transparent;color:var(--ink);border:1px solid #ad916d}
+#review button+button:hover{background:#f5ead8}
+#review p,.copy-feedback:not(:empty){font-size:13px;color:#65503b;text-align:center;margin:14px 0 0}
+.copy-feedback:not(:empty){margin:0 0 14px;color:#245135}
+@media(min-width:901px){
+  .journey .review-link{display:none}
+  #review{position:sticky;top:104px}
+}
+@media(max-width:900px){
+  [data-view=enquiry-cart]:not(.empty){grid-template-columns:minmax(0,1fr)}
+  .catalog:has([data-view=enquiry-cart]){max-width:740px}
+  .catalog:has([data-view=enquiry-cart]) .journey{margin-bottom:10px}
+  [data-view=enquiry-cart] .selection article{grid-template-columns:110px minmax(0,1fr) 44px;padding:16px 0}
+}
+@media(max-width:520px){
+  .catalog:has([data-view=enquiry-cart]) .journey{font-size:13px;gap:4px}
+  [data-view=enquiry-cart] .selection article{grid-template-columns:28% minmax(0,1fr) 36px;gap:4px 10px}
+  [data-view=enquiry-cart] .selection article .quantity{grid-column:2/4;margin-top:6px}
+  [data-view=enquiry-cart] .selection article .remove{grid-row:1/3;margin-right:-4px}
+  #review fieldset label{font-size:12px;padding:8px 10px;flex:1 1 42%}
+  #review{padding:18px}
+  #review button{flex-basis:124px;font-size:13px}
+}
+@media(max-height:760px){#review{position:static}}
+@media(min-width:780px){
+  .journey .review-link{display:none}
+  #review fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #review fieldset label{padding-inline:10px}
+}
+@media(min-width:780px) and (max-width:900px){
+  .catalog:has([data-view=enquiry-cart]){max-width:none;padding-inline:4vw}
+  [data-view=enquiry-cart]:not(.empty){grid-template-columns:1fr 1.06fr;gap:24px}
+  [data-view=enquiry-cart] .selection article{grid-template-columns:94px minmax(0,1fr) 40px;gap:5px 12px}
+  #review{padding:18px}
+  #review button{font-size:13px;flex-basis:128px}
+}
+@media(min-width:1051px){#links [data-count]:not(:empty){margin-left:5px}}

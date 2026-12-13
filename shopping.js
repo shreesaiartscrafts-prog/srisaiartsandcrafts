@@ -8,6 +8,9 @@ function node(parent,tag,text) {
 }
 function icon(name){
   const paths={
+    remove:'M4 6H20M9 6V3H15V6M6 6L7 20Q7 21 8 21H16Q17 21 17 20L18 6M10 10V17M14 10V17',
+    copy:'M10 8H19Q21 8 21 10V19Q21 21 19 21H10Q8 21 8 19V10Q8 8 10 8ZM15 5Q15 3 13 3H5Q3 3 3 5V13Q3 15 5 15',
+    share:'M12 15V2M7 7L12 2L17 7M5 11H3V21H21V11H19',
     expand:'M4 9V5Q4 4 5 4H9M15 4H19Q20 4 20 5V9M20 15V19Q20 20 19 20H15M9 20H5Q4 20 4 19V15',
     check:'M4 12L9.5 17.5L20 6.5',
     filters:'M3 7H7M11 7H21M3 17H13M17 17H21M11 7a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0',
@@ -142,7 +145,7 @@ function render() {
         notifyUser('Saved designs added to your enquiry');
       });
       else link(bar,'View enquiry cart','/enquiry-cart').className='button';
-    }else link(bar,'Review request','#review').className='button';
+    }else link(bar,'Review request','#review').className='review-link';
   }
   const isCart=view==='enquiry-cart';
   const list=isCart?node(container,'div'):container;
@@ -192,7 +195,7 @@ function render() {
         input.value=cart[p.id];
       };
       input.onkeydown=e=>{if(e.key==='Enter')input.blur();};
-      button(row,'Remove',()=>{
+      const remove=button(row,'',()=>{
         const previous=cart[p.id],notes=customerNotes;
         delete cart[p.id];
         if(!Object.keys(cart).length)updateNotes('');
@@ -202,8 +205,11 @@ function render() {
           if(!customerNotes)updateNotes(notes);
           save();
         });
-      }).className='remove';
-      row.querySelector('.remove').setAttribute('aria-label','Remove '+p.name);
+      });
+      remove.className='remove';
+      remove.title='Remove '+p.name;
+      remove.setAttribute('aria-label',remove.title);
+      remove.append(icon('remove'));
 
       summary.push(()=>[p.concept?'Similar design request: '+p.name:p.name,p.sku,'Qty '+cart[p.id],p.priceINR==null?'':money(p.priceINR)+' each',url].filter(Boolean).join(' · '));
 
@@ -288,10 +294,11 @@ function render() {
     });
     const panel=node(container,'section');
     panel.className='summary';panel.id='review';panel.tabIndex=-1;
-    const count=node(panel,'div');
+    const count=node(list,'div');
+    list.prepend(count);
     count.className='piece-count';
     count.setAttribute('role','status');
-    node(panel,'h2','Your enquiry');
+    node(panel,'h2','Enquiry details');
     const priced=items.filter(p=>p.priceINR!=null);
     const subtotal=priced.length?node(panel,'p'):null;
     const notes=node(node(panel,'label','Preferences (optional)'),'textarea');
@@ -305,7 +312,7 @@ function render() {
       const check=node(label,'input');
       check.type='checkbox';
       check.checked=questions.includes(topic);
-      label.append(topic);
+      label.append(icon('check'),topic);
       check.onchange=()=>{
         questions=options.filter((_,i)=>checks[i].checked);
         try{sessionStorage.setItem('cart-topics',JSON.stringify(questions));}catch{}
@@ -313,7 +320,10 @@ function render() {
       };
       return check;
     });
-    const field=node(node(panel,'label','Message preview'),'textarea');
+    const preview=node(panel,'details');
+    node(preview,'summary','Preview message');
+    const field=node(preview,'textarea');
+    field.setAttribute('aria-label','Enquiry message');
     const status=node(panel,'div');status.setAttribute('role','status');
     status.className='copy-feedback';
     field.readOnly=true;
@@ -333,12 +343,12 @@ function render() {
     refreshSummary();
     const actions=node(panel,'div');
     actions.className='send-actions';
-    button(actions,'Copy enquiry',async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='Copied. Paste the enquiry into your conversation with Sri Sai Arts & Crafts.';}catch{field.focus();field.select();status.textContent='Select Copy on your device.';}});
+    button(actions,'Copy enquiry',async()=>{try{await navigator.clipboard.writeText(field.value);status.textContent='Copied. Paste the enquiry into your conversation with Sri Sai Arts & Crafts.';}catch{preview.open=true;field.focus();field.select();status.textContent='Select Copy on your device.';}}).prepend(icon('copy'));
     if(navigator.share)button(actions,'Share enquiry',async()=>{
       try{await navigator.share({text:field.value});}
       catch(error){if(error.name!=='AbortError')status.textContent='Use Copy enquiry instead.';}
-    });
-    node(panel,'p','Copy or share your message to start a conversation. No order is placed.');
+    }).prepend(icon('share'));
+    node(panel,'p','Your draft stays here until you share it.');
     if(catalogue.whatsapp){const wa=link(panel,'Enquire on WhatsApp','https://wa.me/'+catalogue.whatsapp);wa.onclick=()=>wa.href='https://wa.me/'+catalogue.whatsapp+'?text='+encodeURIComponent(field.value);}
   }
 }
