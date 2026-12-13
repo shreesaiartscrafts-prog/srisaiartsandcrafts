@@ -621,10 +621,7 @@ html:has(dialog[open]){overflow:hidden}
   [data-view=shop] article .enquire svg{width:16px}
   [data-view=shop] article .favourite{top:6px;right:6px}
 }
-[data-view] .compact-label{display:none}
 @container(max-width:200px){
-  [data-view=shop] .compact-label{display:inline}
-  [data-view=shop] .full-label{display:none}
   [data-view=shop] article .actions .enquire{gap:6px;font-size:13px}
   [data-view=shop] article .card-info h2{font-size:clamp(15px,10.4cqi,19px)}
 }
@@ -720,3 +717,4 @@ html:has(dialog[open]){overflow:hidden}
   #review button{font-size:13px;flex-basis:128px}
 }
 @media(min-width:1051px){#links [data-count]:not(:empty){margin-left:5px}}
+.toolbar #clear:disabled{color:#746456;cursor:default;opacity:.85}

@@ -54,7 +54,7 @@ try{
   if(saved){
     for(const key of fields)if(typeof saved[key]==='string')form.elements[key].value=saved[key];
     if(saved.size||saved.finish||saved.occasion)form.querySelector('details').open=true;
-    feedback.textContent='Your preferences were restored.';
+    feedback.textContent='Preferences restored.';
     clear.hidden=false;
   }
 }catch{}
@@ -88,7 +88,7 @@ form.addEventListener('submit', event => {
     .filter(Boolean).join('\n');
   form.hidden=true;
   result.hidden = false;
-  status.textContent = 'Ready to copy or share. Nothing has been sent yet.';
+  status.textContent = 'Your message is ready. Nothing has been sent.';
   draft.focus({preventScroll:true});
   result.scrollIntoView({block:"nearest"});
 });
@@ -105,7 +105,7 @@ document.querySelector('#copy').addEventListener('click', async () => {
 if(navigator.share){
   const share=document.createElement('button');
   share.type='button';
-  share.textContent='Share draft';
+  share.textContent='Share message';
   document.querySelector('#copy').after(share);
   share.onclick=async()=>{
     try{await navigator.share({text:draft.value});}
