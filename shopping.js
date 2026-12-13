@@ -26,7 +26,7 @@ function sync(){
   counts();
   if(container && catalogue) render();
 }
-window.addEventListener('pageshow',event=>{if(event.persisted)sync();});
+window.addEventListener('pageshow',event=>{if(event.persisted){sync();if(catalogue)recentDesigns();}});
 window.addEventListener('storage',sync);
 function save() {
   counts();
@@ -64,7 +64,7 @@ function setupFilters(){
     filters.set('priceINR',limit);
   }
 }
-const aliases={shiva:'siva mahadev shiv',krishna:'krishnan kanha',lakshmi:'laxmi lakshmy',saraswati:'saraswathi sarasvati',venkateswara:'balaji venkateshwara tirupati',hanuman:'anjaneya hanumanji'};
+const aliases={ganesha:'ganesh vinayaka vinayak ganapati ganapathi pillayar',shiva:'siva mahadev shiv',krishna:'krishnan kanha',lakshmi:'laxmi lakshmy',saraswati:'saraswathi sarasvati',venkateswara:'balaji venkateshwara tirupati',hanuman:'anjaneya hanumanji'};
 function render() {
   document.querySelector('.journey')?.remove();
   container.classList.remove('empty');
@@ -139,7 +139,10 @@ function render() {
     const row=node(list,'article');
     const url=new URL((p.concept?'/':'/product-')+p.id,location.origin).href;
     if(!container.dataset.product){
-      if(p.photo){const img=node(link(row,'',url),'img');img.src=p.photo;img.alt=p.alt;img.loading='lazy';}
+      if(p.photo){const img=node(link(row,'',url),'img');img.src=p.photo;img.alt=p.alt;img.loading=list.children.length<=4?'eager':'lazy';
+        img.decoding='async';
+        img.onerror=()=>{img.parentNode.className='photo-missing';img.replaceWith(document.createTextNode('View '+p.name));};
+      }
       link(node(row,'h2'),p.name,url);
       node(row,'p',p.concept?'Sample design':[p.collection,p.availability,p.priceINR==null?'Request price':money(p.priceINR)].filter(Boolean).join(' · '));
     }
@@ -220,7 +223,11 @@ function render() {
         favourite.textContent=saved?'\u2665':'\u2661';
       }
       if(cart[p.id]) link(actions,'View enquiry cart','/enquiry-cart').className='enquire';
-      else button(actions,'Add to enquiry cart',()=>{cart[p.id]=1;save();notifyUser('Added to enquiry cart');}).className='enquire';
+      else button(actions,'Add to enquiry cart',()=>{
+        cart[p.id]=1;save();
+        document.getElementById('save-'+p.id)?.parentNode.querySelector('.enquire')?.focus({preventScroll:true});
+        notifyUser(p.name+' added to enquiry cart');
+      }).className='enquire';
     }
   }
   if(view==='enquiry-cart'){
@@ -287,6 +294,47 @@ function render() {
     if(catalogue.whatsapp){const wa=link(panel,'Enquire on WhatsApp','https://wa.me/'+catalogue.whatsapp);wa.onclick=()=>wa.href='https://wa.me/'+catalogue.whatsapp+'?text='+encodeURIComponent(field.value);}
   }
 }
+function recentDesigns(){
+  if(view!=='shop' && !container.dataset.product)return;
+  document.querySelector('.recent')?.remove();
+  const current=container.dataset.product;
+  const back=document.querySelector('.return-shop');
+  if(back && document.referrer){
+    const previous=new URL(document.referrer);
+    if(previous.origin===location.origin && previous.pathname==='/shop' && previous.search){
+      back.href=previous.pathname+previous.search;
+      back.textContent='\u2190 Back to results';
+    }
+  }
+  const key='recent-designs';
+  let ids;
+  try{
+    ids=JSON.parse(sessionStorage.getItem(key)||'[]');
+    if(!Array.isArray(ids))ids=[];
+    ids=ids.filter(id=>id!==current).slice(0,4);
+    if(current)sessionStorage.setItem(key,JSON.stringify([current,...ids]));
+  }catch{return;}
+  const pieces=ids.map(id=>catalogue.products.find(item=>item.id===id)).filter(Boolean);
+  if(!pieces.length)return;
+  const section=node(document.querySelector('main'),'section');
+  section.className='recent';
+  const heading=node(section,'div');
+  node(heading,'h2','Recently viewed');
+  button(heading,'Clear history',()=>{
+    try{sessionStorage.removeItem(key);}catch{}
+    section.remove();
+    document.querySelector('main h1').scrollIntoView({block:'start'});
+  });
+  const grid=node(section,'div');
+  for(const piece of pieces){
+    const card=link(grid,'',(piece.concept?'/':'/product-')+piece.id);
+    if(piece.photo){
+      const photo=node(card,'img');
+      photo.alt='';photo.loading='lazy';photo.src=piece.photo;
+    }
+    node(card,'span',piece.name);
+  }
+}
 async function start(){
   try{const response=await fetch('/published.json');if(!response.ok)throw Error();catalogue=await response.json();setupFilters();
     if(view==='shop'){
@@ -295,7 +343,7 @@ async function start(){
       document.querySelector('#sort').value=state.get('sort')||'';
       for(const [key,control] of filters)control.value=state.get(key)||'';
     }
-    render();document.querySelector('#query')?.addEventListener('input',render);}
+    render();recentDesigns();document.querySelector('#query')?.addEventListener('input',render);}
   catch{container.textContent='The collection could not load. ';button(container,'Try again',()=>location.reload());}
 }
 function resetSearch(){
@@ -310,11 +358,19 @@ function preview(item,url){
   const modal=node(document.body,'dialog');
   modal.setAttribute('aria-label',item.name);
   modal.className='preview';
-  button(modal,'Close',()=>modal.close());
+  const top=node(modal,'div');
+  node(top,'h2',item.name);
+  button(top,'Close',()=>modal.close());
+  modal.onclick=event=>{
+    if(event.target!==modal)return;
+    const rect=modal.getBoundingClientRect();
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)modal.close();
+  };
   const img=node(modal,'img');
   img.src=item.photo;
   img.alt=item.alt;
-  link(modal,item.name+(item.concept?' – View sample':' – View details'),url);
+  node(modal,'p',item.concept?'Sample design':(item.priceINR==null?'Request price':money(item.priceINR)));
+  link(modal,'View details and zoom \u2192',url);
   if(cart[item.id])link(modal,'Review enquiry','/enquiry-cart').className='button';
   else button(modal,'Add to enquiry cart',()=>{
     cart[item.id]=1;
@@ -462,32 +518,49 @@ const slides=document.querySelector('#slides');
 if(slides){
   const hero=slides.closest('figure');
   const photo=hero.querySelector('img');
-  const artworks=[{src:photo.src,name:'Ganesha'},...Array.from(document.querySelectorAll('#samples figure'),figure=>({
+  const artworks=Array.from(document.querySelectorAll('#samples figure'),figure=>({
     src:figure.querySelector('img').src,
     name:figure.querySelector('figcaption').firstChild.textContent,
     url:figure.querySelector('a').href
-  }))];
+  }));
   let position=0;
+  const progress=node(slides,'small');
+  slides.firstElementChild.after(progress);
+  function updateCounter(){progress.textContent=(position+1)+' / '+artworks.length;}
+  const first=artworks.findIndex(art=>art.src===photo.src);
+  if(first>0)artworks.unshift(...artworks.splice(first,1));
+  updateCounter();
   function move(delta){
     position=(position+delta+artworks.length)%artworks.length;
     const art=artworks[position];
+    photo.parentElement.href=art.url;
+    updateCounter();
     photo.src=art.src;
     photo.alt=art.name+' wooden idol illustration';
     const caption=hero.querySelector('figcaption span');
     caption.replaceChildren();
-    if(art.url)link(caption,art.name,art.url);
-    else caption.textContent=art.name;
+    link(caption,art.name,art.url);
     caption.append(' · Sample design');
   }
   slides.hidden=false;
   slides.firstElementChild.onclick=()=>move(-1);
   slides.lastElementChild.onclick=()=>move(1);
+  hero.addEventListener('keydown',event=>{
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      event.preventDefault();
+      move(event.key==='ArrowLeft'?-1:1);
+    }
+  });
   let point;
   photo.ontouchstart=event=>{point=event.touches.length===1?event.touches[0]:null;};
   photo.ontouchend=event=>{
     if(!point)return;
     const end=event.changedTouches[0];
     const distance=end.clientX-point.clientX;
-    if(Math.abs(distance)>75 && Math.abs(end.clientY-point.clientY)<50)move(distance<0?1:-1);
+    if(Math.abs(distance)>60 && Math.abs(end.clientY-point.clientY)<50){
+      if(event.cancelable)event.preventDefault();
+      move(distance<0?1:-1);
+    }
+    point=null;
   };
 }

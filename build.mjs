@@ -46,9 +46,9 @@ html = html.replace('<!-- URL -->','<link rel="canonical" href="'+origin+'/"><me
 await rm(out,{recursive:true,force:true});
 await mkdir(out);
 for (const name of ['mark.svg','ganesha-concept.webp','style.css','enquiry.js','_headers','font-licenses.txt','manrope.woff2','cormorant.woff2',...images]) await copyFile(name,out+'/'+name);
-const deities = ["Lakshmi","Krishna","Shiva","Saraswati","Hanuman","Vishnu","Durga","Rama","Murugan","Venkateswara"];
+const deities = ["Lakshmi","Krishna","Shiva","Saraswati","Hanuman","Vishnu","Durga","Rama","Murugan","Venkateswara","Ganesha"];
 const concepts = deities.map(name => ({
-  name, id:'design-'+name.toLowerCase(), photo:name+'.webp',
+  name, id:'design-'+name.toLowerCase(), photo:name==='Ganesha'?'ganesha-concept.webp':name+'.webp',
   alt:name+' wooden idol illustration', concept:true, collection:'Divine idols'
 }));
 const records = published.map(({id,name,sku,wood,collection,priceINR,photo,alt,availability,dimensions,tags}) =>
@@ -84,11 +84,11 @@ const footer = `<footer><a class="brand" href="/"><img src="/mark.svg" width="46
 <nav aria-label="Footer"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#craft">Craft</a><a href="/faq">FAQ</a><a href="/#contact">Contact</a></nav><small>&copy; ${new Date().getFullYear()} Sri Sai Arts &amp; Crafts</small></footer>`;
 const directoryFor = exclude => `<div class="directory">${collections.filter(([slug])=>slug!==exclude).map(([slug,name])=>`<a href="/collection-${slug}">${name}<span aria-hidden="true">&nearr;</span></a>`).join('')}</div>`;
 html = html.replace(/<header.*?<\/header>/s,nav).replace('</head>',script+'</head>')
-  .replace('<!-- GALLERY -->',gallery)
+  .replace('<!-- GALLERY -->',gallery.replace('</section>','<a class="full-gallery" href="/shop">Explore all designs &rarr;</a></section>'))
   .replace(/<section class="collections".*?<\/section>/s,`<section class="collections" id="collection"><p class="eyebrow">COLLECTIONS</p><h2>Find your piece</h2>${directoryFor()}</section>`)
   .replace('<option>General enquiry</option>','<option>Traditional carvings</option><option>General enquiry</option>')
   .replace('<button class="button">Prepare message',`<details class="preferences"><summary>Size &amp; design preferences</summary><label>Preferred size<input name="size" placeholder="Include units and available space" maxlength="120"></label><label>Wood or finish<input name="finish" maxlength="120"></label><label>Occasion or timing<input name="occasion" maxlength="120"></label></details><button class="button">Prepare message`)
-  .replace('href="#collection">Explore our collections','href="#samples">Explore designs')
+  .replace('href="#collection">Explore our collections','href="/shop">Explore designs')
   .replace('FIRST COLLECTION COMING SOON','DESIGN PREVIEW');
 html=html.replace(/<footer>.*?<\/footer>/s,footer);
 await writeFile(out+'/index.html',html);
@@ -115,7 +115,7 @@ for(const [i,item] of concepts.entries()){
 <div><a href="/shop" class="return-shop">&larr; All designs</a><p class="eyebrow">SAMPLE DESIGN</p><h1>${item.name}</h1>
 <p>${description}</p><a class="plan" href="/?design=${item.id}#contact">Request a similar design &rarr;</a><section data-product="${item.id}"></section>
 <details class="measure"><summary>Choosing the right size</summary><p>Measure the space from the shelf to the top of the opening. Include the pedestal in the total height and check the depth of the base.</p></details>
-<p class="browse"><a href="${pathFor(concepts[(i+9)%10])}">&larr; Previous</a><a href="${pathFor(concepts[(i+1)%10])}">Next &rarr;</a></p></div></div>
+<p class="browse"><a href="${pathFor(concepts[(i+concepts.length-1)%concepts.length])}">&larr; Previous</a><a href="${pathFor(concepts[(i+1)%concepts.length])}">Next &rarr;</a></p></div></div>
 <dialog aria-label="Enlarged design"><div class="viewer"><button>Close</button><button id="magnify">Zoom in</button><button id="fit">Fit</button></div><div class="canvas" tabindex="0" role="group" aria-label="Image viewer. Use plus or minus to zoom and arrow keys to pan."><img draggable="false" src="/${item.photo}" alt="${item.alt}"></div><div class="hint" aria-live="polite"></div></dialog><section class="related"><h2>More designs</h2><div>${[1,2,3].map(offset=>{
     const next=concepts[(i+offset)%concepts.length];
     return `<a href="${pathFor(next)}"><img loading="lazy" src="/${next.photo}" alt="">${next.name} &middot; Sample design</a>`;
