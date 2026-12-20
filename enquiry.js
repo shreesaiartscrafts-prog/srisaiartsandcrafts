@@ -86,6 +86,15 @@ form.addEventListener('submit', event => {
       return field.value.trim() && field.labels[0].textContent.trim()+': '+field.value.trim();
     })]
     .filter(Boolean).join('\n');
+  const number=result.dataset.whatsapp;
+  if(/^[1-9]\d{7,14}$/.test(number)){
+    const link=result.querySelector('.wa-review') || document.createElement('a');
+    link.className='wa-review';
+    link.rel='noreferrer';
+    link.href='https://wa.me/'+number+'?text='+encodeURIComponent(draft.value);
+    link.textContent='Continue to WhatsApp';
+    result.append(link);
+  }
   form.hidden=true;
   result.hidden = false;
   status.textContent = 'Your message is ready. Nothing has been sent.';

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {readFile, writeFile, mkdir, copyFile, rm, access} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 
@@ -13,11 +14,13 @@ if (data.whatsapp && !/^[1-9]\d{7,14}$/.test(data.whatsapp)) throw Error('Use an
 if (data.instagram && !/^[A-Za-z0-9._]{1,30}$/.test(data.instagram)) throw Error('Use the verified Instagram username only');
 const wa = message => 'https://wa.me/' + data.whatsapp + '?text=' + encodeURIComponent(message);
 const links = [];
+if (data.whatsapp && typeof data.whatsapp!=='string') throw Error('WhatsApp must be a string');
 if (data.whatsapp) links.push('<a href="' + escape(wa('Hello Sri Sai Arts & Crafts, I have a collection enquiry.')) + '">Enquire on WhatsApp</a>');
 if (data.instagram) links.push('<a href="https://www.instagram.com/' + data.instagram + '/">Visit our Instagram</a>');
 const images = new Set();
 const ids = new Set();
 const cards = [];
+const productDetails = new Map();
 const published = data.products.filter(p => p.publicationStatus === 'published');
 for (const p of published) {
   if (!p.name?.trim() || !p.description?.trim() || !groups.includes(p.collection) ||
@@ -34,8 +37,14 @@ for (const p of published) {
   const details = [['Wood',p.wood], ['Dimensions',p.dimensions], ['Availability',p.availability],
     ['Price',p.priceINR == null ? '' : new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(p.priceINR)]]
     .filter(([,value])=>value).map(([label,value])=>'<dt>'+label+'</dt><dd>'+escape(value)+'</dd>').join('');
+  productDetails.set(p.id,details);
+  for(const image of p.gallery||[]){
+    if(!p.photo || !/^product-[a-z0-9-]+\.(webp|jpe?g|png)$/.test(image.photo) || !image.alt?.trim())throw Error('Invalid gallery image');
+    await access(image.photo);
+    images.add(image.photo);
+  }
   const enquiry = data.whatsapp ? '<a class="button" href="'+escape(wa('Hello, I would like to enquire about '+p.name+'.'))+'">Enquire about this piece</a>' : '';
-  cards.push('<article id="piece-'+p.id+'">'+photo+'<p class="eyebrow">'+escape(p.collection)+'</p><h3>'+escape(p.name)+'</h3><p>'+escape(p.description)+'</p><dl>'+details+'</dl>'+enquiry+'</article>');
+  cards.push('<article id="piece-'+p.id+'">'+'<a href="/product-'+p.id+'">'+photo+'View '+escape(p.name)+'</a><p class="eyebrow">'+escape(p.collection)+'</p><h3>'+escape(p.name)+'</h3><p>'+escape(p.description)+'</p><dl>'+details+'</dl>'+enquiry+'</article>');
 }
 let html = await readFile('template.html','utf8');
 html = html.replace('<!-- PRODUCTS -->',cards.length ? '<h2 class="pieces-title">Explore the pieces</h2><div class="cards pieces">'+cards.join('')+'</div>' : '')
@@ -73,17 +82,33 @@ const dock = [['/','Home'],['/shop','Shop'],['/shop#query','Search'],['/wishlist
   .map(([href,label,key],i)=>`<a href="${href}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[i]}"/></svg>${label}${key?`<span data-count="${key}"></span>`:''}</a>`).join('');
 const nav = `<header class="top">
 <a class="brand" href="/"><img src="/mark.svg" width="44" height="44" alt=""><span>Sri Sai Arts &amp; Crafts<small>WOODEN IDOLS &amp; SCULPTURES</small></span></a>
+<a class="find-design" href="/shop#query" aria-label="Search designs"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span>Search designs</span></a>
 <button id="toggle" aria-expanded="false" aria-controls="links">Menu</button>
 <nav id="links" aria-label="Main"><a href="/shop">Shop</a><a href="/collections">Collections</a><a href="/#craft">Craft</a><a href="/#about">Our story</a><a href="/wishlist">Saved <span data-count="saved"></span></a><a href="/enquiry-cart">Cart <span data-count="cart"></span></a><a class="nav-cta" href="/#contact">Get in touch</a></nav></header>
 <nav class="dock" aria-label="Mobile shortcuts">${dock}</nav><div id="notice" role="status"></div>`;
 const gallery = `<section class="samples" id="samples"><p class="eyebrow">DEVOTIONAL ART</p><h2>The idol gallery</h2>
-<p>Explore digitally generated samples and request a similar design.</p>
+<p>Digital samples for inspiration. Choose a design to explore its details or request a similar piece.</p>
 <div>${concepts.map(item=>`<figure><a href="${pathFor(item)}"><img loading="lazy" src="/${item.photo}" alt="${item.alt}"><figcaption>${item.name}<small>View design &rarr;</small></figcaption></a></figure>`).join('')}</div></section>`;
-const script = '<script defer src="/shopping.js"></script>';
+// Give documents a consistent set of assets across releases, including query-string routes.
+const catalogueJSON=JSON.stringify({products:all,whatsapp:data.whatsapp});
+function versioned(file,content){
+  return '/'+file+'?v='+createHash('sha256').update(content).digest('hex').slice(0,12);
+}
+const catalogueURL=versioned('published.json',catalogueJSON);
+const stylesheet=versioned('style.css',await readFile('style.css'));
+const enquiryScript=versioned('enquiry.js',await readFile('enquiry.js'));
+const shoppingScript=versioned('shopping.js',await readFile('shopping.js'));
+const preloadFonts=['cormorant','manrope'].map(name=>
+  `<link rel="preload" href="/${name}.woff2" as="font" type="font/woff2" crossorigin>`).join('');
+const script=`<script defer src="${shoppingScript}" data-catalogue="${catalogueURL}"></script>`;
 const footer = `<footer><a class="brand" href="/"><img src="/mark.svg" width="46" height="46" alt="">Sri Sai Arts &amp; Crafts</a>
 <nav aria-label="Footer"><a href="/shop">Shop</a><a href="/#samples">Gallery</a><a href="/#craft">Craft</a><a href="/faq">FAQ</a><a href="/#contact">Get in touch</a></nav><small>&copy; ${new Date().getFullYear()} Sri Sai Arts &amp; Crafts</small></footer>`;
 const directoryFor = exclude => `<div class="directory">${collections.filter(([slug])=>slug!==exclude).map(([slug,name])=>`<a href="/collection-${slug}">${name}<span aria-hidden="true">&nearr;</span></a>`).join('')}</div>`;
-html = html.replace(/<header.*?<\/header>/s,nav).replace('</head>',script+'</head>')
+html = html.replace('href="style.css"', `href="${stylesheet}"`)
+  .replace('src="enquiry.js"', `src="${enquiryScript}"`)
+  .replace('<!-- FONTS -->',preloadFonts)
+  .replace('id="result"', 'id="result" data-whatsapp="'+(data.whatsapp||'')+'"')
+  .replace(/<header.*?<\/header>/s,nav).replace('</head>',script+'</head>')
   .replace('<!-- GALLERY -->',gallery.replace('</section>','<a class="full-gallery" href="/shop">Explore all designs &rarr;</a></section>'))
   .replace(/<section class="collections".*?<\/section>/s,`<section class="collections" id="collection"><p class="eyebrow">COLLECTIONS</p><h2>Find your piece</h2>${directoryFor()}</section>`)
   .replace('<option>General enquiry</option>','<option>Traditional carvings</option><option>General enquiry</option>')
@@ -93,7 +118,7 @@ html = html.replace(/<header.*?<\/header>/s,nav).replace('</head>',script+'</hea
 html=html.replace(/<footer>.*?<\/footer>/s,footer);
 await writeFile(out+'/index.html',html);
 await copyFile('shopping.js',out+'/shopping.js');
-await writeFile(out+'/published.json',JSON.stringify({products:all,whatsapp:data.whatsapp}));
+await writeFile(out+'/published.json',catalogueJSON);
 const urls=['/'];
 async function page(path,title,description,body,image='ganesha-concept.webp',index=true){
   if(index) urls.push(path);
@@ -104,28 +129,41 @@ async function page(path,title,description,body,image='ganesha-concept.webp',ind
 <meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}">
 <meta property="og:image" content="${origin}/${image}"><meta property="og:url" content="${origin+path}">
 ${index?'':'<meta name="robots" content="noindex">'}<link rel="icon" href="/mark.svg">
-<link rel="stylesheet" href="/style.css">${script}</head><body><a class="skip" href="#content">Skip to content</a>${nav}
-<main class="catalog" id="content">${body}</main>${footer}</body></html>`);
+${preloadFonts}<link rel="stylesheet" href="${stylesheet}">${script}</head><body><a class="skip" href="#content">Skip to content</a>${nav}
+<main class="catalog" id="content" tabindex="-1">${body}</main>${footer}</body></html>`);
+}
+function viewer(item){
+  return `<dialog aria-label="Enlarged design"><div class="viewer"><button>Close</button><button id="magnify">Zoom in</button><button id="fit">Fit</button></div><div class="canvas" tabindex="0" role="group" aria-label="Image viewer. Use plus or minus to zoom and arrow keys to pan."><img draggable="false" src="/${item.photo}" alt="${escape(item.alt)}"></div><div class="hint" aria-live="polite"></div></dialog>`;
 }
 for(const [i,item] of concepts.entries()){
   await copyFile(item.photo,out+'/'+item.photo);
-  const description = 'Explore this '+item.name+' sample. This digitally generated illustration shows a design idea. Ask about size, finish and price.';
+  const description = 'This digital illustration is a design reference. Ask about a similar carving, including wood, dimensions, price and availability.';
   await page(pathFor(item),item.name+' design',description,`<div class="study">
-<button class="zoom" aria-label="Zoom + ${item.name}"><img src="/${item.photo}" alt="${item.alt}"><span>Zoom +</span></button>
+<button class="zoom" aria-label="Zoom in on ${item.name}" aria-haspopup="dialog"><img src="/${item.photo}" alt="${item.alt}" fetchpriority="high"><span>Zoom +</span></button>
 <div><a href="/shop" class="return-shop">&larr; All designs</a><p class="eyebrow">SAMPLE DESIGN</p><h1>${item.name}</h1>
 <p>${description}</p><a class="plan" href="/?design=${item.id}#contact">Ask about this design &rarr;</a><section data-product="${item.id}"></section>
 <details class="measure"><summary>Choosing the right size</summary><p>Measure the space from the shelf to the top of the opening. Include the pedestal in the total height and check the depth of the base.</p></details>
-<p class="browse"><a href="${pathFor(concepts[(i+concepts.length-1)%concepts.length])}">&larr; Previous</a><a href="${pathFor(concepts[(i+1)%concepts.length])}">Next &rarr;</a></p></div></div>
-<dialog aria-label="Enlarged design"><div class="viewer"><button>Close</button><button id="magnify">Zoom in</button><button id="fit">Fit</button></div><div class="canvas" tabindex="0" role="group" aria-label="Image viewer. Use plus or minus to zoom and arrow keys to pan."><img draggable="false" src="/${item.photo}" alt="${item.alt}"></div><div class="hint" aria-live="polite"></div></dialog><section class="related"><h2>More designs</h2><div>${[1,2,3].map(offset=>{
+<p class="browse"><a href="${pathFor(concepts[(i+concepts.length-1)%concepts.length])}" aria-label="Previous design: ${concepts[(i+concepts.length-1)%concepts.length].name}">&larr; Previous</a><a href="${pathFor(concepts[(i+1)%concepts.length])}" aria-label="Next design: ${concepts[(i+1)%concepts.length].name}">Next &rarr;</a></p></div></div>
+${viewer(item)}<section class="related"><h2>More designs</h2><div>${[1,2,3].map(offset=>{
     const next=concepts[(i+offset)%concepts.length];
     return `<a href="${pathFor(next)}"><img loading="lazy" src="/${next.photo}" alt="">${next.name} &middot; Sample design</a>`;
   }).join('')}</div></section>`,item.photo);
 }
-for(const [i,p] of published.entries()) await page(pathFor(p),p.name,p.description,
-  '<h1>'+escape(p.name)+'</h1>'+cards[i]+'<section data-product="'+p.id+'"></section>',p.photo||undefined);
+for(const p of published){
+  const photos=p.photo?[p,...(p.gallery||[])]:[];
+  const gallery=photos.length?`<div class="product-gallery">
+    <button class="zoom" aria-label="Zoom in on ${escape(p.name)}" aria-haspopup="dialog"><img src="/${p.photo}" alt="${escape(p.alt)}"><span>Zoom +</span></button>
+    ${photos.length>1?`<div class="thumbs" role="group" aria-label="Product photographs">${photos.map((image,i)=>
+      `<button aria-pressed="${i===0}" aria-label="Photo ${i+1}: ${escape(image.alt)}"><img src="/${image.photo}" alt="${escape(image.alt)}"></button>`).join('')}</div>`:''}</div>`:'';
+  await page(pathFor(p),p.name,p.description,`<div class="study">${gallery}
+    <div><a class="return-shop" href="/shop">&larr; All designs</a>
+    <p class="eyebrow">${escape(p.collection)}</p><h1>${escape(p.name)}</h1>
+    <p>${escape(p.description)}</p><dl class="specs">${productDetails.get(p.id)}</dl>
+    <section data-product="${p.id}"></section></div></div>${p.photo?viewer(p):''}`,p.photo||undefined);
+}
 for(const [key,title] of Object.entries({shop:'Shop designs',wishlist:'Saved designs','enquiry-cart':'Your enquiry cart'})){
   const controls = key==='shop'?`<div class="toolbar discovery" role="search" aria-label="Shop designs">
-<p>Digital sample designs. Add pieces to your cart to ask about price and availability.</p>
+<p>Add designs to your enquiry cart to ask about price and availability. Digital samples are for inspiration only.</p>
 <div class="search-wrap"><input id="query" type="search" aria-label="Search designs" placeholder="Search by name or collection" maxlength="100" enterkeyhint="search" autocomplete="off" spellcheck="false" aria-controls="design-list"></div>
 <div class="sort-wrap"><select id="sort" aria-label="Sort designs">
 <option value="">Featured</option><option value="name">Name A–Z</option><option value="reverse">Name Z–A</option><option value="saved">Saved first</option>
@@ -133,9 +171,9 @@ ${published.some(p=>p.priceINR!=null)?'<option value="price">Price: low to high<
 <button id="options" hidden>Filters</button>
 <div class="result-line"><output id="matches" for="query sort"></output><button id="clear" hidden>Reset</button></div>
 <dialog id="filters" aria-labelledby="filter-title"><h2 id="filter-title">Filter designs</h2>
-<div id="fields"></div><button id="apply">Show designs</button><button id="reset-filters">Clear filters</button></dialog></div>`:'';
+<button id="close-filters" aria-label="Close filters">Close</button><div id="fields"></div><button id="apply">Show designs</button><button id="reset-filters">Clear filters</button></dialog></div>`:'';
   await page('/'+key,title,title+' at Sri Sai Arts & Crafts. Browse wooden idol designs and prepare an enquiry.',
-    '<h1>'+title+'</h1>'+controls+'<section id="design-list" data-view="'+key+'" aria-live="polite"><span class="loading">'+(key==='shop'?'Loading designs…':key==='wishlist'?'Loading saved designs…':'Loading cart…')+'</span></section><noscript><a href="/#samples">Browse the design gallery</a></noscript>',undefined,key==='shop');
+    '<h1>'+title+'</h1>'+(key==='shop'?'<nav class="departments" aria-label="Browse collections">'+collections.map(([slug,name])=>'<a href="/collection-'+slug+'">'+name+'</a>').join('')+'</nav>':'')+controls+'<section id="design-list" data-view="'+key+'"><span class="loading">'+(key==='shop'?'Loading designs…':key==='wishlist'?'Loading saved designs…':'Loading cart…')+'</span></section><noscript><a href="/#samples">Browse the design gallery</a></noscript>',undefined,key==='shop');
 }
 await page('/collections','Collections','Discover wooden art for your space.',
   `<section class="collection-cover"><figure><img src="/Krishna.webp" alt="Illustrated wooden Krishna"><figcaption>Krishna &middot; Sample design</figcaption></figure><div><p class="eyebrow">SRI SAI ARTS &amp; CRAFTS</p><h1>Collections</h1>${directoryFor()}<a href="/shop">Explore all designs &rarr;</a></div></section>`);
@@ -154,7 +192,7 @@ for(const [slug,name,copy] of collections){
   <div>${ideas[slug].map(idea=>`<a href="/?collection=${slug}&amp;idea=${encodeURIComponent(idea)}#contact">${idea} &rarr;</a>`).join('')}</div></div>
   <a class="button" href="/?collection=${slug}#contact">Describe your own idea</a>
   ${pieces.length?'<div class="directory">'+pieces.join('')+'</div>':''}</section>
-  ${slug==='idols'?gallery:'<section class="guide"><h2>Explore other collections</h2>'+directoryFor(slug)+'</section>'}`);
+  ${slug==='idols'?gallery:'<section class="guide"><h2>More collections</h2>'+directoryFor(slug)+'</section>'}`);
 }
 await page('/faq' ,'Frequently asked questions','How to use the design gallery, save favourites and prepare an enquiry.',`
 <section class="faq"><p class="eyebrow">HELP &amp; SUPPORT</p><h1>Common questions</h1>
